@@ -88,6 +88,18 @@ npm run dev                     # http://localhost:3000
 
 To add a schema change during development: `npm run migrate:dev -- --name your_change`.
 
+### Local email testing (MailHog)
+
+To capture outgoing emails locally without hitting an external SMTP server, start
+MailHog via the `dev` profile:
+
+```bash
+docker compose --profile dev up -d
+```
+
+- Inbox UI: **http://localhost:8025**
+- In **Settings → SMTP**, set host `localhost` and port `1025` — no authentication required.
+
 ### Acceptance checks
 
 Run `npm test`, `npm run typecheck` and `npm run lint` for regressions and static checks.
@@ -183,9 +195,14 @@ externally reachable URL or those links will break.
 
 ## Roadmap
 
+**Bounce handling — v1 vs v2:** In v1 bounce handling is send-time only — a contact
+is marked `bounced` on a permanent SMTP error (5.x.x enhanced status) or when all
+retries are exhausted. Asynchronous bounce handling (provider webhook / IMAP mailbox
+polling) is deferred to v2.
+
 - v2 double opt-in (schema already reserves it).
 - Segments / advanced filtering.
-- Bounce-inbox parsing.
+- Async bounce handling: provider webhook / IMAP mailbox polling (v2).
 - Multi-user roles (`role` column reserved).
 
 ## Contributing
