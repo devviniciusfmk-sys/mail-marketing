@@ -30,11 +30,9 @@ open/click tracking — all behind a mandatory admin login. Reference DNA:
 
 ## Screenshots
 
-> Coming soon. Placeholder slots (`docs/screenshots/*.png`):
-
-| Dashboard | Campaign editor | Report |
-| --- | --- | --- |
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Campaign editor](docs/screenshots/campaign-editor.png) | ![Report](docs/screenshots/report.png) |
+| Dashboard | Campaign editor |
+| --- | --- |
+| ![Dashboard](docs/screenshots/final-dashboard.png) | ![Campaign editor](docs/screenshots/final-campaign-editor.png) |
 
 ## Quickstart (Docker)
 
