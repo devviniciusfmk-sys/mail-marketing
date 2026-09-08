@@ -1,5 +1,7 @@
 # Relatório de QA — mail-marketing
 
+> Histórico da rodada anterior. Correções e evidências atuais estão em [DELIVERY.md](./DELIVERY.md).
+
 **Data:** 2026-09-08  
 **QA Lead:** pane-352  
 **Repositório:** `D:\workspace\mail-marketing`  

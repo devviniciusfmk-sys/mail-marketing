@@ -1,0 +1,19 @@
+# Local-only SMTP capture. No messages leave this stack.
+# docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
+services:
+  app:
+    environment: &local-mail
+      DATABASE_URL: postgres://mailer:mailer@db:5432/mailmarketing
+      SMTP_HOST: mailhog
+      SMTP_PORT: "1025"
+      SMTP_SECURE: none
+      SMTP_USER: ""
+      SMTP_PASS: ""
+      SMTP_FROM_EMAIL: newsletter@example.test
+  worker:
+    environment: *local-mail
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"

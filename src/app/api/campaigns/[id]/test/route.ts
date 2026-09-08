@@ -12,11 +12,12 @@ import { handler, ok, fail, requireAdminApi, parseBody } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 const schema = z.object({ to: z.string().email().optional() });
 
-export const POST = handler(async (req: Request, { params }: Ctx): Promise<NextResponse> => {
+export const POST = handler(async (req: Request, { params: pendingParams }: Ctx): Promise<NextResponse> => {
+  const params = await pendingParams;
   const admin = await requireAdminApi();
   const body = await parseBody(req, schema);
   const to = body.to ?? admin.email;

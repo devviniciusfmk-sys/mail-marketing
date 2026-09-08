@@ -32,12 +32,14 @@ function BrandMark() {
 }
 
 export default async function UnsubscribePage({
-  params,
-  searchParams,
+  params: pendingParams,
+  searchParams: pendingSearchParams,
 }: {
-  params: { token: string };
-  searchParams?: { done?: string };
+  params: Promise<{ token: string }>;
+  searchParams?: Promise<{ done?: string }>;
 }) {
+  const params = await pendingParams;
+  const searchParams = await pendingSearchParams;
   const contact = await getContactByUnsubToken(params.token);
 
   // — State: invalid token —

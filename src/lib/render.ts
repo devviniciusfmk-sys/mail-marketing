@@ -37,10 +37,10 @@ function escapeHtml(s: string): string {
 }
 
 /** Rewrite <a href="http(s)://..."> to route through the click-tracking endpoint. */
-export function rewriteLinksForClickTracking(html: string, sendToken: string): string {
+export function rewriteLinksForClickTracking(html: string, sendToken: string, excludedUrl?: string): string {
   return html.replace(
     /(<a\b[^>]*\bhref=)(["'])(https?:\/\/[^"']+)\2/gi,
-    (_m, pre, quote, url) => `${pre}${quote}${clickRedirectUrl(sendToken, url)}${quote}`,
+    (match, pre, quote, url) => url === excludedUrl ? match : `${pre}${quote}${clickRedirectUrl(sendToken, url)}${quote}`,
   );
 }
 
@@ -80,8 +80,8 @@ export function renderEmail(input: RenderInput, ctx: MergeContext): RenderedEmai
   }
 
   // Inject campaign body into the wrapping template if one is provided.
-  if (input.templateHtml && input.templateHtml.includes("{{ content }}")) {
-    html = input.templateHtml.replace(/\{\{\s*content\s*\}\}/g, html);
+  if (input.templateHtml && /\{\{\s*content\s*\}\}/.test(input.templateHtml)) {
+    html = input.templateHtml.replace(/\{\{\s*content\s*\}\}/g, () => html);
   }
 
   // Ensure a tracking pixel exists when tracking opens (append if not referenced).
@@ -94,7 +94,7 @@ export function renderEmail(input: RenderInput, ctx: MergeContext): RenderedEmai
   }
 
   html = substitutePlaceholders(html, ctx);
-  if (ctx.trackClicks) html = rewriteLinksForClickTracking(html, ctx.sendToken);
+  if (ctx.trackClicks) html = rewriteLinksForClickTracking(html, ctx.sendToken, ctx.unsubscribeUrl);
 
   const subject = input.subject.replace(
     /\{\{\s*(name|email)\s*\}\}/g,

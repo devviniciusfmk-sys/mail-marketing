@@ -1,7 +1,6 @@
 "use client";
 
-import { useRef } from "react";
-import { useFormState } from "react-dom";
+import { useRef, useActionState } from "react";
 import { Card, FormField, Input, Select, useToast } from "@/components/ui";
 import { ContactSubmitButton } from "../_ContactSubmitButton";
 import { updateContact } from "../actions";
@@ -26,7 +25,7 @@ export function ContactEditForm({ contact }: Props) {
 
   const boundAction = updateContact.bind(null, contact.id);
 
-  const [state, action] = useFormState(
+  const [state, action] = useActionState(
     async (prev: UpdateContactState, formData: FormData) => {
       const res = await boundAction(prev, formData);
       if (res.ok) toast.success("Saved", "Contact updated.");

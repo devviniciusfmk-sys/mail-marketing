@@ -8,9 +8,10 @@ import type { Prisma } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
-export const GET = handler(async (req: Request, { params }: Ctx): Promise<NextResponse> => {
+export const GET = handler(async (req: Request, { params: pendingParams }: Ctx): Promise<NextResponse> => {
+  const params = await pendingParams;
   await requireAdminApi();
   const url = new URL(req.url);
   const status = url.searchParams.get("status")?.trim();
@@ -38,7 +39,8 @@ const addSchema = z.object({
   status: z.enum(LIST_MEMBER_STATUS).optional(),
 });
 
-export const POST = handler(async (req: Request, { params }: Ctx): Promise<NextResponse> => {
+export const POST = handler(async (req: Request, { params: pendingParams }: Ctx): Promise<NextResponse> => {
+  const params = await pendingParams;
   await requireAdminApi();
   const body = await parseBody(req, addSchema);
   const member = await prisma.listMember.upsert({

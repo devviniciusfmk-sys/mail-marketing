@@ -14,7 +14,8 @@ import type { CampaignSendView } from "../../_components/types";
 
 export const dynamic = "force-dynamic";
 
-export default async function CampaignSendPage({ params }: { params: { id: string } }) {
+export default async function CampaignSendPage({ params: pendingParams }: { params: Promise<{ id: string }> }) {
+  const params = await pendingParams;
   const [admin, campaign] = await Promise.all([
     requireAdmin(),
     prisma.campaign.findUnique({

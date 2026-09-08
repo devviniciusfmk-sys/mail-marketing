@@ -58,6 +58,13 @@ app waits for its healthcheck before migrating.
 
 ## Local development (without Docker)
 
+For a local SMTP inbox without sending external email, set the admin password and
+session secret in `.env`, then run
+`docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build`.
+Open the app on port 3000 and MailHog on `http://localhost:8025`.
+The override selects the local database and unauthenticated MailHog transport;
+use the base compose file with your own SMTP configuration for deployment.
+
 Requires **Node ≥ 20** and a local PostgreSQL.
 
 ```bash
@@ -80,6 +87,34 @@ npm run dev                     # http://localhost:3000
 > forever with all sends stuck at `status=queued`.
 
 To add a schema change during development: `npm run migrate:dev -- --name your_change`.
+
+### Acceptance checks
+
+Run `npm test`, `npm run typecheck` and `npm run lint` for regressions and static checks.
+For a separate production-image acceptance stack (ports 3100, 18025 and 55433):
+
+```bash
+docker build -t mail-marketing:delivery .
+docker compose -p mail-marketing-qa -f docker-compose.qa.yml up -d
+node scripts/acceptance.mjs
+docker compose -p mail-marketing-qa -f docker-compose.qa.yml stop worker
+node --import tsx scripts/queue-acceptance.ts
+docker compose -p mail-marketing-qa -f docker-compose.qa.yml start worker
+```
+
+The acceptance script checks authentication, CSV merge and invalid lists, SMTP
+delivery through the worker, tracking, redirect rejection and unsubscribe.
+The queue checks exercise concurrent claiming, hard bounce, transient retry,
+suppression after enqueue and a rate of one message per minute across multiple ticks.
+They require the QA worker stopped and restore its SMTP settings afterwards.
+Both scripts remove only their own database fixtures. The QA stack uses local test credentials;
+it is not a production deployment. Stop it with the same compose command and `down`.
+
+Run one queue worker per installation: its sliding 60-second rate window reads the
+SMTP setting saved in the UI. A restart resets this in-memory window. Permanent
+recipient errors with SMTP enhanced status `5.1.x` mark contacts bounced; authentication
+failures and exhausted transient retries do not suppress valid recipients.
+Asynchronous provider bounce webhooks are not implemented.
 
 ## Configuration (env vars)
 

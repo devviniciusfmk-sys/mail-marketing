@@ -8,8 +8,9 @@ export const dynamic = "force-dynamic";
 
 export async function GET(
   req: Request,
-  { params }: { params: { token: string } },
+  { params: pendingParams }: { params: Promise<{ token: string }> },
 ): Promise<NextResponse> {
+  const params = await pendingParams;
   await recordEvent(params.token, "open", requestMeta(req));
 
   return new NextResponse(ONE_BY_ONE_GIF, {

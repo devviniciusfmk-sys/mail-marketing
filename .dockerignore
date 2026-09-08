@@ -6,6 +6,12 @@ dist
 .git
 .gitignore
 .env
+.env.*
+!.env.example
+.overclock-app
+.codex
+*.log
+orbit-mail-template
 .env*.local
 npm-debug.log*
 coverage

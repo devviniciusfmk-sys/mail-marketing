@@ -77,8 +77,9 @@ async function resolveTrustedTarget(
 
 export async function GET(
   req: Request,
-  { params }: { params: { token: string } },
+  { params: pendingParams }: { params: Promise<{ token: string }> },
 ): Promise<NextResponse> {
+  const params = await pendingParams;
   const url = new URL(req.url);
   // Caller-supplied — used ONLY as a lookup key, never trusted as a redirect target.
   const requested = url.searchParams.get("url");

@@ -56,7 +56,7 @@ export function buildTransport(cfg: SmtpConfig): Transporter {
 let cache: { key: string; transport: Transporter } | null = null;
 
 function signature(cfg: SmtpConfig): string {
-  return [cfg.host, cfg.port, cfg.security, cfg.username, cfg.maxConnections].join("|");
+  return JSON.stringify([cfg.host, cfg.port, cfg.security, cfg.username, cfg.password, cfg.maxConnections]);
 }
 
 /** Get (config, transport) for the active SMTP row. Throws if none configured. */
@@ -87,7 +87,16 @@ export type SendMailInput = {
   fromEmail?: string | null;
 };
 
-export type SendMailResult = { ok: true; messageId: string } | { ok: false; error: string };
+export type SendMailResult = { ok: true; messageId: string } | { ok: false; error: string; hardBounce?: boolean };
+
+export function isHardBounce(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const smtp = err as { command?: string; responseCode?: number; response?: string };
+  // Only permanent recipient rejection suppresses an address. Auth failures,
+  // outages and exhausted transient retries do not prove an invalid mailbox.
+  return smtp.command === "RCPT TO" && (smtp.responseCode ?? 0) >= 500 &&
+    (smtp.responseCode ?? 0) < 600 && /\b5\.1\.[0-9]\b/.test(smtp.response ?? "");
+}
 
 /** Send one email via the active SMTP transport. Never throws — returns a result. */
 export async function sendMail(input: SendMailInput): Promise<SendMailResult> {
@@ -102,7 +111,7 @@ export async function sendMail(input: SendMailInput): Promise<SendMailResult> {
     });
     return { ok: true, messageId: info.messageId };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    return { ok: false, error: err instanceof Error ? err.message : String(err), hardBounce: isHardBounce(err) };
   }
 }
 

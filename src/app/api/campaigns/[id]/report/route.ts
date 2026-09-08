@@ -7,9 +7,10 @@ import { handler, ok, fail, requireAdminApi } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
-export const GET = handler(async (_req: Request, { params }: Ctx): Promise<NextResponse> => {
+export const GET = handler(async (_req: Request, { params: pendingParams }: Ctx): Promise<NextResponse> => {
+  const params = await pendingParams;
   await requireAdminApi();
   const campaign = await prisma.campaign.findUnique({
     where: { id: params.id },

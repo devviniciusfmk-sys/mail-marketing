@@ -120,7 +120,8 @@ export const POST = handler(async (req: Request): Promise<NextResponse> => {
     const attributesJson = attributes as Prisma.InputJsonValue;
 
     try {
-      const existing = await prisma.contact.findUnique({
+      const wasUpdated = await prisma.$transaction(async (tx) => {
+      const existing = await tx.contact.findUnique({
         where: { email },
         select: { id: true, attributes: true },
       });
@@ -132,7 +133,7 @@ export const POST = handler(async (req: Request): Promise<NextResponse> => {
           : {};
       const mergedAttrs = { ...existingAttrs, ...attributes };
       const contact = existing
-        ? await prisma.contact.update({
+        ? await tx.contact.update({
             where: { email },
             data: {
               ...(name ? { name } : {}),
@@ -141,7 +142,7 @@ export const POST = handler(async (req: Request): Promise<NextResponse> => {
                 : {}),
             },
           })
-        : await prisma.contact.create({
+        : await tx.contact.create({
             data: {
               email,
               name,
@@ -151,19 +152,20 @@ export const POST = handler(async (req: Request): Promise<NextResponse> => {
               trackingToken: generateToken(),
             },
           });
-      if (existing) updated++;
-      else added++;
-
       for (const listId of listIds) {
-        await prisma.listMember.upsert({
+        await tx.listMember.upsert({
           where: { contactId_listId: { contactId: contact.id, listId } },
           update: {},
           create: { contactId: contact.id, listId, status: "confirmed" },
         });
       }
-    } catch (err) {
+      return Boolean(existing);
+      });
+      if (wasUpdated) updated++;
+      else added++;
+    } catch {
       skipped++;
-      errors.push(`Row ${i + 1} (${email}): ${err instanceof Error ? err.message : String(err)}`);
+      errors.push(`Row ${i + 1} (${email}): could not save contact and memberships; no changes applied.`);
     }
   }
 

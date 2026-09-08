@@ -19,7 +19,8 @@ export const dynamic = "force-dynamic";
 
 const REPORT_STATUSES: CampaignStatus[] = ["sending", "sent", "paused", "failed"];
 
-export default async function CampaignEditPage({ params }: { params: { id: string } }) {
+export default async function CampaignEditPage({ params: pendingParams }: { params: Promise<{ id: string }> }) {
+  const params = await pendingParams;
   const [campaign, lists, templates] = await Promise.all([
     prisma.campaign.findUnique({
       where: { id: params.id },

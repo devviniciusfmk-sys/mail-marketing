@@ -7,7 +7,7 @@ import { ContactsFilters } from "./_components/ContactsFilters";
 import { ContactsTableClient } from "./_components/ContactsTableClient";
 
 interface Props {
-  searchParams: {
+  searchParams: Promise<{
     search?: string;
     status?: string;
     listId?: string;
@@ -15,10 +15,11 @@ interface Props {
     pageSize?: string;
     sort?: string;
     dir?: string;
-  };
+  }>;
 }
 
-export default async function ContactsPage({ searchParams }: Props) {
+export default async function ContactsPage({ searchParams: pendingSearchParams }: Props) {
+  const searchParams = await pendingSearchParams;
   const page = Math.max(1, Number(searchParams.page) || 1);
   const pageSize = Math.min(100, Math.max(10, Number(searchParams.pageSize) || 50));
 

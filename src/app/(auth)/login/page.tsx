@@ -18,10 +18,11 @@ async function loginAction(formData: FormData): Promise<void> {
 }
 
 export default async function LoginPage({
-  searchParams,
+  searchParams: pendingSearchParams,
 }: {
-  searchParams?: { error?: string };
+  searchParams?: Promise<{ error?: string }>;
 }) {
+  const searchParams = await pendingSearchParams;
   if (await getSessionUser()) redirect("/dashboard");
 
   const error = searchParams?.error;

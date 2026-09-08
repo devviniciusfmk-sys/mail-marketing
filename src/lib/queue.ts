@@ -2,12 +2,10 @@
 // now()) at <= rate_per_minute, sends via the mailer, and handles retry/backoff +
 // terminal transitions (contract flows §6). Runnable standalone via `npm run worker`,
 // or driven one-shot in-process by the send API route.
-// NOTE: `import "server-only"` was removed here — the package is not installed
-// (missing dependency, flagged in handoff) and it crashes under tsx (`npm run worker`).
-// This module is only ever imported server-side regardless.
+// Runs in both Next.js and standalone Node; do not import the server-only guard.
 import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
-import { sendMail } from "@/lib/mailer";
+import { sendMail, getActiveSmtpSetting } from "@/lib/mailer";
 import { renderEmail, unsubscribeUrl } from "@/lib/render";
 import { generateToken } from "@/lib/tokens";
 import type { CampaignContentType } from "@/lib/enums";
@@ -70,6 +68,7 @@ export async function materializeCampaignSends(campaignId: string): Promise<Mate
           status: suppressed ? "skipped" : "queued",
           skippedReason: suppressed,
           nextAttemptAt: suppressed ? null : new Date(),
+          maxAttempts: Math.max(1, Number(env.SEND_MAX_ATTEMPTS) || 3),
         },
       });
       if (suppressed) skipped++;
@@ -91,7 +90,7 @@ export async function materializeCampaignSends(campaignId: string): Promise<Mate
   return { campaignId, queued, skipped, total: queued + skipped };
 }
 
-async function processSend(sendId: string): Promise<"sent" | "retry" | "failed"> {
+async function processSend(sendId: string): Promise<"sent" | "retry" | "failed" | "skipped"> {
   const send = await prisma.campaignSend.findUnique({
     where: { id: sendId },
     include: { campaign: { include: { template: true } }, contact: true },
@@ -99,12 +98,23 @@ async function processSend(sendId: string): Promise<"sent" | "retry" | "failed">
   if (!send) return "failed";
 
   // Claim the row.
-  await prisma.campaignSend.update({
-    where: { id: send.id },
+  const claimed = await prisma.campaignSend.updateMany({
+    where: { id: send.id, status: "queued", campaign: { status: "sending" } },
     data: { status: "sending", attempts: { increment: 1 } },
   });
+  if (!claimed.count) return "skipped";
 
   const { campaign, contact } = send;
+  const membership = await prisma.listMember.count({ where: {
+    contactId: contact.id, status: "confirmed",
+    list: { campaignLists: { some: { campaignId: campaign.id } } },
+  } });
+  if (["unsubscribed", "bounced"].includes(contact.status) || !membership) {
+    await prisma.campaignSend.update({ where: { id: send.id }, data: {
+      status: "skipped", skippedReason: "Recipient suppressed before delivery", nextAttemptAt: null,
+    } });
+    return "skipped";
+  }
   const rendered = renderEmail(
     {
       subject: campaign.subject,
@@ -148,7 +158,7 @@ async function processSend(sendId: string): Promise<"sent" | "retry" | "failed">
 
   // Failure: retry with exponential backoff or terminal fail.
   const attempts = send.attempts + 1;
-  if (attempts >= send.maxAttempts) {
+  if (result.hardBounce || attempts >= send.maxAttempts) {
     await prisma.$transaction([
       prisma.campaignSend.update({
         where: { id: send.id },
@@ -158,6 +168,9 @@ async function processSend(sendId: string): Promise<"sent" | "retry" | "failed">
         where: { id: campaign.id },
         data: { failCount: { increment: 1 } },
       }),
+      ...(result.hardBounce ? [prisma.contact.update({
+        where: { id: contact.id }, data: { status: "bounced" },
+      })] : []),
     ]);
     return "failed";
   }
@@ -234,7 +247,7 @@ export async function drainOnce(limit = Number(env.SEND_RATE_PER_MINUTE) || 60):
     const outcome = await processSend(s.id);
     if (outcome === "sent") res.sent++;
     else if (outcome === "retry") res.retried++;
-    else res.failed++;
+    else if (outcome === "failed") res.failed++;
   }
 
   await finalizeCompletedCampaigns();
@@ -252,15 +265,22 @@ export async function startWorker(): Promise<void> {
   running = true;
   const ratePerMinute = Number(env.SEND_RATE_PER_MINUTE) || 60;
   const tickMs = 5000; // 12 ticks/minute
-  const perTick = Math.max(1, Math.ceil(ratePerMinute / (60000 / tickMs)));
+  const recent: number[] = [];
 
-  console.log(`[queue] worker started — rate ${ratePerMinute}/min (~${perTick}/tick, ${tickMs}ms)`);
+  console.log(`[queue] worker started — default rate ${ratePerMinute}/min, ${tickMs}ms tick`);
 
   // eslint-disable-next-line no-constant-condition
   while (running) {
     try {
       await promoteDueScheduledCampaigns();
-      const r = await drainOnce(perTick);
+      const setting = await getActiveSmtpSetting();
+      const rate = Math.max(1, setting?.ratePerMinute ?? ratePerMinute);
+      const now = Date.now();
+      while (recent.length && recent[0] <= now - 60000) recent.shift();
+      const remaining = Math.max(0, rate - recent.length);
+      const r = remaining ? await drainOnce(Math.min(remaining, Math.max(1, Math.floor(rate / 12))))
+        : { picked: 0, sent: 0, retried: 0, failed: 0 };
+      for (let i = 0; i < r.picked; i++) recent.push(Date.now());
       if (r.picked > 0) {
         console.log(`[queue] picked=${r.picked} sent=${r.sent} retried=${r.retried} failed=${r.failed}`);
       }

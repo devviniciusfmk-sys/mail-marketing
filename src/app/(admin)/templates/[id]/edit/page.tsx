@@ -8,10 +8,11 @@ import { TemplateEditor } from "../../_TemplateEditor";
 export const dynamic = "force-dynamic";
 
 interface Props {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
-export default async function TemplateEditPage({ params }: Props) {
+export default async function TemplateEditPage({ params: pendingParams }: Props) {
+  const params = await pendingParams;
   const result = await getTemplate(params.id);
   if (!result.ok) notFound();
 

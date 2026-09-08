@@ -10,9 +10,10 @@ import { handler, ok, fail, requireAdminApi, parseBody } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
-export const GET = handler(async (_req: Request, { params }: Ctx): Promise<NextResponse> => {
+export const GET = handler(async (_req: Request, { params: pendingParams }: Ctx): Promise<NextResponse> => {
+  const params = await pendingParams;
   await requireAdminApi();
   const campaign = await prisma.campaign.findUnique({
     where: { id: params.id },
@@ -39,7 +40,8 @@ const updateSchema = z.object({
   listIds: z.array(z.string().uuid()).optional(),
 });
 
-export const PATCH = handler(async (req: Request, { params }: Ctx): Promise<NextResponse> => {
+export const PATCH = handler(async (req: Request, { params: pendingParams }: Ctx): Promise<NextResponse> => {
+  const params = await pendingParams;
   await requireAdminApi();
   const body = await parseBody(req, updateSchema);
 
@@ -79,7 +81,8 @@ export const PATCH = handler(async (req: Request, { params }: Ctx): Promise<Next
   return ok(campaign);
 });
 
-export const DELETE = handler(async (_req: Request, { params }: Ctx): Promise<NextResponse> => {
+export const DELETE = handler(async (_req: Request, { params: pendingParams }: Ctx): Promise<NextResponse> => {
+  const params = await pendingParams;
   await requireAdminApi();
   await prisma.campaign.delete({ where: { id: params.id } });
   return ok({ deleted: true });

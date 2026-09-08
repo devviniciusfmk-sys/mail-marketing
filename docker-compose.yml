@@ -5,11 +5,18 @@ services:
       dockerfile: Dockerfile
     env_file: .env
     environment:
+      HOSTNAME: 0.0.0.0
       # Ensure the app talks to the compose `db` service by name regardless of the
       # host value in .env. Override in .env if you point at an external DB.
       DATABASE_URL: ${DATABASE_URL:-postgres://mailer:mailer@db:5432/mailmarketing}
     ports:
       - "${PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      start_period: 60s
+      retries: 12
     depends_on:
       db:
         condition: service_healthy
@@ -24,7 +31,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgres://mailer:mailer@db:5432/mailmarketing}
     command: ["npm", "run", "worker"]
     depends_on:
-      db:
+      app:
         condition: service_healthy
     restart: unless-stopped
 

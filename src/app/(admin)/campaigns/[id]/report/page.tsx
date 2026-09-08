@@ -24,7 +24,8 @@ import type { RecipientRow } from "../../_components/types";
 export const dynamic = "force-dynamic";
 const PAGE_SIZE = 25;
 
-export default async function CampaignReportPage({ params }: { params: { id: string } }) {
+export default async function CampaignReportPage({ params: pendingParams }: { params: Promise<{ id: string }> }) {
+  const params = await pendingParams;
   const campaign = await prisma.campaign.findUnique({
     where: { id: params.id },
     select: {

@@ -7,9 +7,10 @@ import { handler, ok, fail, requireAdminApi, parseBody } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
-export const GET = handler(async (_req: Request, { params }: Ctx): Promise<NextResponse> => {
+export const GET = handler(async (_req: Request, { params: pendingParams }: Ctx): Promise<NextResponse> => {
+  const params = await pendingParams;
   await requireAdminApi();
   const user = await prisma.user.findUnique({
     where: { id: params.id },
@@ -26,7 +27,8 @@ const updateSchema = z.object({
   isActive: z.boolean().optional(),
 });
 
-export const PATCH = handler(async (req: Request, { params }: Ctx): Promise<NextResponse> => {
+export const PATCH = handler(async (req: Request, { params: pendingParams }: Ctx): Promise<NextResponse> => {
+  const params = await pendingParams;
   await requireAdminApi();
   const body = await parseBody(req, updateSchema);
   const user = await prisma.user.update({
@@ -42,7 +44,8 @@ export const PATCH = handler(async (req: Request, { params }: Ctx): Promise<Next
   return ok(user);
 });
 
-export const DELETE = handler(async (_req: Request, { params }: Ctx): Promise<NextResponse> => {
+export const DELETE = handler(async (_req: Request, { params: pendingParams }: Ctx): Promise<NextResponse> => {
+  const params = await pendingParams;
   await requireAdminApi();
   // Never leave the instance with zero admins.
   const count = await prisma.user.count();

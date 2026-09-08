@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 20;
 
-export default async function ListDetailPage({ params }: { params: { id: string } }) {
+export default async function ListDetailPage({ params: pendingParams }: { params: Promise<{ id: string }> }) {
+  const params = await pendingParams;
   const list = await prisma.list.findUnique({ where: { id: params.id } });
   if (!list) notFound();
 

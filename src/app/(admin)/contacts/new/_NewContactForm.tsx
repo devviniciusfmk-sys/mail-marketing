@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import Link from "next/link";
 import { Card, FormField, Input, Select } from "@/components/ui";
 import { ContactSubmitButton } from "../_ContactSubmitButton";
@@ -14,7 +14,7 @@ interface Props {
 }
 
 export function NewContactForm({ lists }: Props) {
-  const [state, action] = useFormState(createContact, INITIAL);
+  const [state, action] = useActionState(createContact, INITIAL);
   const fields = (!state.ok && state.fields) ? state.fields : {};
 
   return (

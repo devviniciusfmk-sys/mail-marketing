@@ -6,10 +6,11 @@ import { getContact } from "../actions";
 import { ContactEditForm } from "./_ContactEditForm";
 
 interface Props {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
-export default async function ContactDetailPage({ params }: Props) {
+export default async function ContactDetailPage({ params: pendingParams }: Props) {
+  const params = await pendingParams;
   const result = await getContact(params.id);
   if (!result.ok) notFound();
 

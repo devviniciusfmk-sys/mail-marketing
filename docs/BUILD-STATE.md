@@ -1,4 +1,6 @@
 # BUILD-STATE — Gap Report
+
+> Historical build inventory. See [current delivery validation](./DELIVERY.md) for the latest state.
 > Generated: 2026-09-07 (re-verified by INFRA+INVENTORY worker)
 > Repo: `D:\workspace\mail-marketing`
 > Purpose: wave-2 planning input for the build chef; lists actual file paths.

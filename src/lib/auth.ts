@@ -42,7 +42,7 @@ function sessionOptions(): SessionOptions {
 
 /** Raw iron-session handle (read/write). Prefer getSessionUser/requireAdmin below. */
 export async function getSession(): Promise<IronSession<SessionData>> {
-  return getIronSession<SessionData>(cookies(), sessionOptions());
+  return getIronSession<SessionData>(await cookies(), sessionOptions());
 }
 
 export async function getSessionUser(): Promise<SessionUser | null> {

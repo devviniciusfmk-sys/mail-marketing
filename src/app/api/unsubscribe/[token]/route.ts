@@ -9,7 +9,8 @@ import { handler, ok, fail, parseBody } from "@/lib/api";
 export const dynamic = "force-dynamic";
 
 export const GET = handler(
-  async (_req: Request, { params }: { params: { token: string } }): Promise<NextResponse> => {
+  async (_req: Request, { params: pendingParams }: { params: Promise<{ token: string }> }): Promise<NextResponse> => {
+  const params = await pendingParams;
     const contact = await getContactByUnsubToken(params.token);
     if (!contact) return fail("Invalid unsubscribe token.", 404);
     return ok({ email: contact.email, name: contact.name, status: contact.status });
@@ -25,7 +26,8 @@ const bodySchema = z
   });
 
 export const POST = handler(
-  async (req: Request, { params }: { params: { token: string } }): Promise<NextResponse> => {
+  async (req: Request, { params: pendingParams }: { params: Promise<{ token: string }> }): Promise<NextResponse> => {
+  const params = await pendingParams;
     const body = await parseBody(req, bodySchema);
     const result = await applyUnsubscribe({ token: params.token, ...body });
     if (!result.ok) return fail(result.error, 404);

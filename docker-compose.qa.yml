@@ -1,0 +1,47 @@
+# Isolated acceptance stack; never use these local test credentials in production.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: qa
+      POSTGRES_PASSWORD: qa-local-only
+      POSTGRES_DB: acceptance
+    ports: ["127.0.0.1:55433:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qa -d acceptance"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    ports: ["127.0.0.1:18025:8025"]
+  app:
+    image: mail-marketing:delivery
+    environment: &qa-env
+      HOSTNAME: 0.0.0.0
+      NODE_ENV: production
+      DATABASE_URL: postgres://qa:qa-local-only@db:5432/acceptance
+      APP_URL: http://127.0.0.1:3100
+      SESSION_SECRET: isolated-acceptance-only-secret-at-least-32-characters
+      ADMIN_EMAIL: qa@example.test
+      ADMIN_PASSWORD: isolated-qa-password-only
+      SMTP_HOST: mailhog
+      SMTP_PORT: "1025"
+      SMTP_SECURE: none
+      SMTP_FROM_EMAIL: sender@example.test
+      SEND_RATE_PER_MINUTE: "60"
+    ports: ["127.0.0.1:3100:3000"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      start_period: 60s
+      retries: 12
+    depends_on:
+      db: { condition: service_healthy }
+  worker:
+    image: mail-marketing:delivery
+    environment: *qa-env
+    command: ["npm", "run", "worker"]
+    depends_on:
+      app: { condition: service_healthy }

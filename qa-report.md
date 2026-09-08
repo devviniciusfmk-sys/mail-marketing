@@ -1,4 +1,6 @@
 # QA Report — mail-marketing
+
+> Historical QA snapshot. See [the current delivery validation](./docs/DELIVERY.md).
 **Data:** 2026-09-07  
 **Reviewer:** oc-qa (pane-307)  
 **Branch:** master  
