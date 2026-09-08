@@ -1,0 +1,51 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.js
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+
+# production build
+/build
+/dist
+
+# environment — NEVER commit a real .env (only .env.example is committed)
+.env
+.env.local
+.env*.local
+.env.production
+
+# prisma
+prisma/*.db
+
+# local uploads (media / CSV temp)
+/uploads
+
+# testing
+/coverage
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# os / editor
+.DS_Store
+Thumbs.db
+.idea
+.vscode/*
+!.vscode/extensions.json
+
+# overclock / agent tooling
+.overclock-app/
+.codex/
+
+# curl / test artifacts
+cookies.txt
+
+# typescript build info
+tsconfig.tsbuildinfo

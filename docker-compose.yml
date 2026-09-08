@@ -1,0 +1,49 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file: .env
+    environment:
+      # Ensure the app talks to the compose `db` service by name regardless of the
+      # host value in .env. Override in .env if you point at an external DB.
+      DATABASE_URL: ${DATABASE_URL:-postgres://mailer:mailer@db:5432/mailmarketing}
+    ports:
+      - "${PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgres://mailer:mailer@db:5432/mailmarketing}
+    command: ["npm", "run", "worker"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mailer}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mailer}
+      POSTGRES_DB: ${POSTGRES_DB:-mailmarketing}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mailer} -d ${POSTGRES_DB:-mailmarketing}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  pgdata:

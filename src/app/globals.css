@@ -1,0 +1,48 @@
+/* Global stylesheet.
+ * The design-token layer lives in docs/tokens.css (Orbit visual direction) and is
+ * imported here as the single source of truth for colors, type, spacing, and
+ * component slots. Do NOT redefine tokens elsewhere — consume var(--token) names.
+ * @import must precede all other rules. */
+@import "../../docs/tokens.css";
+@import "../components/ui/components.css";
+
+@font-face { font-family: "Geist"; src: url("/fonts/geist/Geist-Regular.ttf") format("truetype"); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: "Geist"; src: url("/fonts/geist/Geist-Medium.ttf") format("truetype"); font-style: normal; font-weight: 500; font-display: swap; }
+@font-face { font-family: "Geist"; src: url("/fonts/geist/Geist-SemiBold.ttf") format("truetype"); font-style: normal; font-weight: 600; font-display: swap; }
+@font-face { font-family: "Geist"; src: url("/fonts/geist/Geist-Bold.ttf") format("truetype"); font-style: normal; font-weight: 700; font-display: swap; }
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm); /* 14px base per design DNA */
+  line-height: var(--leading-normal);
+  color: var(--color-text-primary);
+  background-color: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+a {
+  color: var(--color-link);
+  text-decoration: none;
+}
+a:hover {
+  color: var(--color-link-hover);
+  text-decoration: underline;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
