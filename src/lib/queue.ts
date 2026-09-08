@@ -2,7 +2,6 @@
 // now()) at <= rate_per_minute, sends via the mailer, and handles retry/backoff +
 // terminal transitions (contract flows §6). Runnable standalone via `npm run worker`,
 // or driven one-shot in-process by the send API route.
-// Runs in both Next.js and standalone Node; do not import the server-only guard.
 import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
 import { sendMail, getActiveSmtpSetting } from "@/lib/mailer";
@@ -90,6 +89,17 @@ export async function materializeCampaignSends(campaignId: string): Promise<Mate
   return { campaignId, queued, skipped, total: queued + skipped };
 }
 
+function isPermanentSmtpFailure(error: string, hardBounce: boolean | undefined): boolean {
+  if (hardBounce) return true;
+  if (/\b5\d\d\b/.test(error)) return true; // 5xx SMTP permanent rejection
+  if (/\bENVELOPE\b/i.test(error)) return true; // nodemailer EENVELOPE (all recipients rejected)
+  return false;
+}
+
+function isTransientConnectionError(error: string): boolean {
+  return /\b(ECONNREFUSED|ETIMEDOUT|ECONNRESET|EHOSTUNREACH|ENETUNREACH)\b/.test(error);
+}
+
 async function processSend(sendId: string): Promise<"sent" | "retry" | "failed" | "skipped"> {
   const send = await prisma.campaignSend.findUnique({
     where: { id: sendId },
@@ -158,7 +168,13 @@ async function processSend(sendId: string): Promise<"sent" | "retry" | "failed" 
 
   // Failure: retry with exponential backoff or terminal fail.
   const attempts = send.attempts + 1;
-  if (result.hardBounce || attempts >= send.maxAttempts) {
+  const permanent = isPermanentSmtpFailure(result.error, result.hardBounce);
+  const terminal = permanent || attempts >= send.maxAttempts;
+  if (terminal) {
+    // Bounce for permanent SMTP rejections or exhausted retries on non-transient errors.
+    // Transient connection failures (ECONNREFUSED, ETIMEDOUT) that exhaust retries fail
+    // the send but leave the contact enabled — the address was never definitively rejected.
+    const shouldBounce = permanent || !isTransientConnectionError(result.error);
     await prisma.$transaction([
       prisma.campaignSend.update({
         where: { id: send.id },
@@ -168,7 +184,7 @@ async function processSend(sendId: string): Promise<"sent" | "retry" | "failed" 
         where: { id: campaign.id },
         data: { failCount: { increment: 1 } },
       }),
-      ...(result.hardBounce ? [prisma.contact.update({
+      ...(shouldBounce ? [prisma.contact.update({
         where: { id: contact.id }, data: { status: "bounced" },
       })] : []),
     ]);
