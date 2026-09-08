@@ -44,6 +44,12 @@ Thumbs.db
 .overclock-app/
 .codex/
 
+# internal process artifacts (tasks, templates, qa partials)
+TASK/
+orbit-mail-template/
+/qa-report.md
+docs/qa/
+
 # curl / test artifacts
 cookies.txt
 
