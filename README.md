@@ -1,10 +1,8 @@
 # mail-marketing
 
-**Open-source, self-hosted email-marketing sender (disparador). Bring your own SMTP.**
+**Open-source, self-hosted email marketing sender. Bring your own SMTP.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
-![Build](https://img.shields.io/badge/build-placeholder-lightgrey.svg)
-![Docker Pulls](https://img.shields.io/badge/docker%20pulls-placeholder-lightgrey.svg)
 
 ---
 
@@ -39,7 +37,7 @@ open/click tracking — all behind a mandatory admin login. Reference DNA:
 The golden path — copy-pasteable:
 
 ```bash
-git clone <repo> && cd mail-marketing
+git clone https://github.com/devviniciusfmk-sys/mail-marketing && cd mail-marketing
 cp .env.example .env      # then edit SMTP + APP_URL + admin creds
 docker compose up -d      # app + postgres + worker, runs migrations on boot
 # open http://localhost:3000 and log in with ADMIN_EMAIL / ADMIN_PASSWORD
