@@ -1,4 +1,4 @@
-// /api/templates — GET (list) · POST (create). Admin-only.
+// /api/templates: GET (list) · POST (create). Admin-only.
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";

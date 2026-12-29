@@ -7,8 +7,8 @@ export interface SpinnerProps {
   className?: string;
 }
 
-/** Indeterminate loading spinner. Inline by default — pair with text or use for
- *  section-level loading (the DNA prefers inline spinners over full-page skeletons). */
+/** Indeterminate loading spinner. Inline by default; pair with text or use for
+ *  section-level loading (inline spinners are preferred over full-page skeletons). */
 export function Spinner({ size = "md", inverse, label = "Loading", className }: SpinnerProps) {
   return (
     <span

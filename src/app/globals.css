@@ -1,7 +1,7 @@
 /* Global stylesheet.
  * The design-token layer lives in docs/tokens.css and is
  * imported here as the single source of truth for colors, type, spacing, and
- * component slots. Do NOT redefine tokens elsewhere — consume var(--token) names.
+ * component slots. Do NOT redefine tokens elsewhere; consume var(--token) names.
  * @import must precede all other rules. */
 @import "../../docs/tokens.css";
 @import "../components/ui/components.css";

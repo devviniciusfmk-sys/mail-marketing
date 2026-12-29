@@ -1,5 +1,5 @@
-// GET /api/campaigns/[id]/report — delivery + open/click/unsub aggregates (flow 12).
-// Admin-only. Powers the Campaign report screen (13).
+// GET /api/campaigns/[id]/report: delivery + open/click/unsub aggregates.
+// Admin-only. Powers the campaign report page.
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { campaignReport } from "@/lib/campaigns";

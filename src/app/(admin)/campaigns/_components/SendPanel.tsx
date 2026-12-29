@@ -1,6 +1,6 @@
 "use client";
 
-// SCREEN 12 — Campaign schedule / send. Actions are offered strictly per the locked
+// Campaign schedule and send panel. Actions are offered strictly per the campaign
 // status transitions (mirrored client-side in ./status; the API re-validates each):
 //   draft/scheduled -> schedule a datetime, unschedule, send now, send test
 //   sending         -> pause, live sent/fail counters
@@ -158,7 +158,7 @@ export function SendPanel({
         </Card>
       )}
 
-      {/* Schedule + send now — draft/scheduled only */}
+      {/* Schedule + send now: draft/scheduled only */}
       {canSchedule(view.status) && (
         <Card title="Schedule">
           <FormField label="Send at" htmlFor="scheduleAt" hint="Times are in UTC. Leave empty to send manually.">
@@ -190,7 +190,7 @@ export function SendPanel({
         </Card>
       )}
 
-      {/* Test send — available while editable (before terminal states) */}
+      {/* Test send: available while editable (before terminal states) */}
       {canSendNow(view.status) && (
         <Card title="Send a test">
           <FormField label="Test recipient" htmlFor="testEmail" hint="Renders exactly like a real send; does not touch recipient records.">

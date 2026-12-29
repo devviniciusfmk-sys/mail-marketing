@@ -8,7 +8,7 @@ export type ContactStatus = (typeof CONTACT_STATUS)[number];
 export const LIST_TYPE = ["public", "private"] as const;
 export type ListType = (typeof LIST_TYPE)[number];
 
-export const LIST_OPT_IN = ["single", "double"] as const; // double reserved (PR-1)
+export const LIST_OPT_IN = ["single", "double"] as const; // double reserved for v2
 export type ListOptIn = (typeof LIST_OPT_IN)[number];
 
 export const LIST_MEMBER_STATUS = ["unconfirmed", "confirmed", "unsubscribed"] as const;

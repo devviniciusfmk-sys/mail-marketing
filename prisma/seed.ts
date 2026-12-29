@@ -1,6 +1,6 @@
 // Idempotent seed / bootstrap. Safe to re-run on every boot (docker/entrypoint.sh).
 //  1. First-admin bootstrap from ADMIN_EMAIL / ADMIN_PASSWORD (bcrypt), role 'admin'.
-//  2. smtp_settings: upsert the single row from SMTP_* env (PR-2).
+//  2. smtp_settings: upsert the single row from SMTP_* env.
 //  3. Demo data (only when the instance is empty): ~20 contacts, 3 lists with members,
 //     3 templates (one default), 1 example campaign with materialized sends + events.
 import bcrypt from "bcryptjs";

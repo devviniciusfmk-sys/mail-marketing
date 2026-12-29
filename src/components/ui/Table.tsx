@@ -87,7 +87,7 @@ export function RowActions({ children }: { children: ReactNode }) {
 }
 
 export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  /** Required for accessibility — announced to screen readers. */
+  /** Required for accessibility: announced to screen readers. */
   label: string;
   tone?: "default" | "danger";
 }

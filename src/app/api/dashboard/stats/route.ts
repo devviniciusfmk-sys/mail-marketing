@@ -1,4 +1,4 @@
-// GET /api/dashboard/stats — headline counters for the Dashboard (screen 2). Admin-only.
+// GET /api/dashboard/stats: headline counters for the Dashboard. Admin-only.
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { handler, ok, requireAdminApi } from "@/lib/api";

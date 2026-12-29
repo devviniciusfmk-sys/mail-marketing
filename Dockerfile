@@ -7,7 +7,7 @@ WORKDIR /app
 RUN apk add --no-cache openssl
 COPY package.json package-lock.json* ./
 COPY prisma ./prisma
-# Include devDependencies here — prisma CLI + tsx are needed to build & migrate.
+# Include devDependencies here: the prisma CLI and tsx are needed to build and migrate.
 RUN --mount=type=cache,target=/root/.npm npm ci --fetch-retries=5 --fetch-timeout=120000
 
 # ---------- builder ----------

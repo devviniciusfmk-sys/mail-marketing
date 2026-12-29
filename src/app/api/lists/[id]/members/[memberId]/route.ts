@@ -1,4 +1,4 @@
-// /api/lists/[id]/members/[memberId] — PATCH (status) · DELETE (remove). Admin-only.
+// /api/lists/[id]/members/[memberId]: PATCH (status) · DELETE (remove). Admin-only.
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";

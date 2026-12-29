@@ -1,8 +1,8 @@
 "use client";
 
-// SCREEN 11 — Campaign compose editor (COMPLEX crown screen; shared by NEW + EDIT).
+// Campaign compose editor (shared by the create and edit pages).
 // Left: compose form (details, audience, content + template, tracking, delivery).
-// Right: sticky LIVE PREVIEW — the composed body injected into the chosen
+// Right: sticky LIVE PREVIEW: the composed body injected into the chosen
 // template's {{ content }} slot, rendered in a sandboxed iframe (mirrors the
 // template editor's approach). Saving routes through the server actions in
 // src/app/(admin)/campaigns/mutations.ts (draft / schedule / send-now-enqueue).
@@ -613,7 +613,7 @@ export function CampaignEditor({ data, lists, templates }: Props) {
           </Badge>
         </div>
 
-        {/* Subject preview bar — what lands in the inbox. */}
+        {/* Subject preview bar: what lands in the inbox. */}
         <div
           style={{
             border: "1px solid var(--color-border)",

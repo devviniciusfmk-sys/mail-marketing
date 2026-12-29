@@ -1,5 +1,5 @@
 /* Design-system component styles.
- * Consumes ONLY var(--token) names from docs/tokens.css — never hardcodes values.
+ * Consumes ONLY var(--token) names from docs/tokens.css and never hardcodes values.
  * Imported once from src/app/globals.css. Class names are semantic (.ui-*) so
  * screen code stays declarative: <button class="ui-btn ui-btn--primary">. */
 

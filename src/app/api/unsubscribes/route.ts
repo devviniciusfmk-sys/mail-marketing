@@ -1,4 +1,4 @@
-// GET /api/unsubscribes — suppression ledger, filterable by campaign/contact. Admin-only.
+// GET /api/unsubscribes: suppression ledger, filterable by campaign/contact. Admin-only.
 // Writes happen through the public unsubscribe flow (/api/unsubscribe/[token]).
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";

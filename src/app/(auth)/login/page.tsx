@@ -1,4 +1,4 @@
-// SCREEN 1 — Login (public form; starts admin session).
+// Login page (public form; starts the admin session).
 // Server-action form -> login() from auth lib -> redirect. No client JS needed.
 import { redirect } from "next/navigation";
 import { getSessionUser, login } from "@/lib/auth";

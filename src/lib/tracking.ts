@@ -1,5 +1,5 @@
 // Public tracking helpers: resolve a send_token and append open/click events.
-// Used by /t/o/[token] and /t/c/[token]. No auth — the opaque send_token is the
+// Used by /t/o/[token] and /t/c/[token]. No auth: the opaque send_token is the
 // only credential. Best-effort: a bad/unknown token is a silent no-op
 // so the pixel/redirect still behave correctly for the recipient.
 import { prisma } from "@/lib/db";

@@ -1,4 +1,4 @@
-// POST /api/contacts/import — CSV import Admin-only.
+// POST /api/contacts/import: CSV import. Admin-only.
 // Accepts either multipart/form-data (field `file` + optional `listIds`, `status`)
 // or JSON { csv, listIds?, status? }. Runs synchronously (single-instance tool) and
 // returns { added, updated, skipped, errors }. Upserts contacts + memberships.
@@ -24,7 +24,7 @@ function buildAttributes(row: Row): Record<string, unknown> {
       const parsed = JSON.parse(row.attributes);
       if (parsed && typeof parsed === "object") Object.assign(attrs, parsed);
     } catch {
-      /* ignore malformed attributes JSON — extra columns still captured below */
+      /* ignore malformed attributes JSON; extra columns still captured below */
     }
   }
   for (const [k, v] of Object.entries(row)) {

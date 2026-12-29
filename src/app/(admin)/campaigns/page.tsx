@@ -1,4 +1,4 @@
-// SCREEN 10 — Campaigns list (table with status + headline stats). CRUD.
+// Campaigns list page (table with status and headline stats).
 // Server component: fetches campaigns via queries.ts and hands serialized rows to
 // the client <CampaignsTable> island. Auth gate from (admin)/layout.tsx.
 import Link from "next/link";

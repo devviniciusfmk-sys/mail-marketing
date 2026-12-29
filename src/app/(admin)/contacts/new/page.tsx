@@ -1,4 +1,4 @@
-// SCREEN — Create contact. Part of CRUD screen 3.
+// Create contact page.
 import { PageHeader } from "@/components/ui";
 import { listAllLists } from "../actions";
 import { NewContactForm } from "./_NewContactForm";

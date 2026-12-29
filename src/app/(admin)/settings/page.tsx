@@ -1,4 +1,4 @@
-// Settings hub — redirects to the SMTP settings screen.
+// Settings hub: redirects to the SMTP settings screen.
 // The canonical SMTP form lives at /settings/smtp (settings/smtp/page.tsx).
 import { redirect } from "next/navigation";
 

@@ -1,4 +1,4 @@
-// SCREEN 6 — Lists index: table of lists with member counts by status. CRUD.
+// Lists index page: table of lists with member counts by status.
 import { prisma } from "@/lib/db";
 import type { ListRow, MemberCounts } from "./types";
 import { ListsClient } from "./ListsClient";

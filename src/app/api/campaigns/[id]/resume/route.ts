@@ -1,4 +1,4 @@
-// POST /api/campaigns/[id]/resume — paused -> sending (flow 7). Worker resumes
+// POST /api/campaigns/[id]/resume: paused -> sending. Worker resumes
 // draining remaining queued rows. Admin-only.
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";

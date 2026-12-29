@@ -24,7 +24,7 @@ function pageWindow(page: number, pageCount: number, size: number): number[] {
   return Array.from({ length: end - start + 1 }, (_, i) => start + i);
 }
 
-/** Numbered pager with prev/next. Purely controlled — parent owns `page`.
+/** Numbered pager with prev/next. Purely controlled: the parent owns `page`.
  *  Right-aligned per the data-table pattern; pass `info` for the record range. */
 export function Pagination({
   page,

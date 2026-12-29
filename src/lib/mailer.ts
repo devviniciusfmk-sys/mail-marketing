@@ -98,7 +98,7 @@ export function isHardBounce(err: unknown): boolean {
     (smtp.responseCode ?? 0) < 600 && /\b5\.1\.[0-9]\b/.test(smtp.response ?? "");
 }
 
-/** Send one email via the active SMTP transport. Never throws — returns a result. */
+/** Send one email via the active SMTP transport. Never throws; returns a result. */
 export async function sendMail(input: SendMailInput): Promise<SendMailResult> {
   try {
     const { transport, config } = await getTransport();

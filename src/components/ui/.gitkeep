@@ -1,2 +1,2 @@
 # Shared UI components (buttons, inputs, tables, badges, cards, modal, sidebar).
-# Built by the components worker against the design tokens in docs/tokens.css.
+# They are styled with the design tokens in docs/tokens.css.

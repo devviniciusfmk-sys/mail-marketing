@@ -1,4 +1,4 @@
-// SCREEN 9 — Template editor (create). COMPLEX.
+// Template editor page (create mode).
 // HTML editor with merge placeholders + {{ content }} slot; set default.
 import { PageHeader } from "@/components/ui";
 import { TemplateEditor } from "../_TemplateEditor";

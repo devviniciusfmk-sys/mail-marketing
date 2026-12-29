@@ -1,6 +1,6 @@
 "use client";
 
-// Report screen (13) — per-recipient activity. Fetches /api/campaigns/[id]/sends
+// Report page: per-recipient activity. Fetches /api/campaigns/[id]/sends
 // with a status filter + pagination. Receives the first page from the server for an
 // instant first paint, then re-fetches on filter/page change.
 import { useEffect, useRef, useState } from "react";
@@ -63,7 +63,7 @@ export function RecipientsTable({
   const [total, setTotal] = useState(initialTotal);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Skip the first fetch — the server already gave us page 1 of "all".
+  // Skip the first fetch: the server already gave us page 1 of "all".
   const firstRun = useRef(true);
 
   useEffect(() => {

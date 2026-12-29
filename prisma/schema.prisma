@@ -21,7 +21,7 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// A.1 users — admin panel accounts (login mandatory)
+// users: admin panel accounts (login mandatory)
 model User {
   id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email        String    @unique // stored lowercased
@@ -36,7 +36,7 @@ model User {
   @@map("users")
 }
 
-// A.2 contacts — people who can receive email (global identity)
+// contacts: people who can receive email (global identity)
 model Contact {
   id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email            String   @unique // stored lowercased
@@ -56,7 +56,7 @@ model Contact {
   @@map("contacts")
 }
 
-// A.3 lists — named audiences
+// lists: named audiences
 model List {
   id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name        String
@@ -74,7 +74,7 @@ model List {
   @@map("lists")
 }
 
-// A.4 list_members — join contacts <-> lists, status per membership
+// list_members: join contacts <-> lists, status per membership
 model ListMember {
   id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   contactId      String    @map("contact_id") @db.Uuid
@@ -93,7 +93,7 @@ model ListMember {
   @@map("list_members")
 }
 
-// A.5 templates — reusable content wrappers
+// templates: reusable content wrappers
 model Template {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name      String
@@ -110,7 +110,7 @@ model Template {
   @@map("templates")
 }
 
-// A.6 campaigns — a scheduled/sent blast to one or more lists
+// campaigns: a scheduled/sent blast to one or more lists
 model Campaign {
   id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name        String
@@ -142,7 +142,7 @@ model Campaign {
   @@map("campaigns")
 }
 
-// A.6b campaign_lists — implicit join: campaign target lists (trivial link table)
+// campaign_lists: implicit join table for the target lists of a campaign (trivial link table)
 model CampaignList {
   id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   campaignId String   @map("campaign_id") @db.Uuid
@@ -158,7 +158,7 @@ model CampaignList {
   @@map("campaign_lists")
 }
 
-// A.7 campaign_sends — one row per (campaign, recipient); queue + retry ledger
+// campaign_sends: one row per (campaign, recipient); queue + retry ledger
 model CampaignSend {
   id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   campaignId    String    @map("campaign_id") @db.Uuid
@@ -185,7 +185,7 @@ model CampaignSend {
   @@map("campaign_sends")
 }
 
-// A.8 events — open/click tracking events (append-only, no updated_at)
+// events: open/click tracking events (append-only, no updated_at)
 model Event {
   id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   campaignSendId String   @map("campaign_send_id") @db.Uuid
@@ -207,7 +207,7 @@ model Event {
   @@map("events")
 }
 
-// A.9 unsubscribes — suppression ledger
+// unsubscribes: suppression ledger
 model Unsubscribe {
   id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   contactId      String   @map("contact_id") @db.Uuid
@@ -227,7 +227,7 @@ model Unsubscribe {
   @@map("unsubscribes")
 }
 
-// A.10 smtp_settings — outbound mail config (single meaningful row; env-seeded)
+// smtp_settings: outbound mail config (single meaningful row; env-seeded)
 model SmtpSetting {
   id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   host           String

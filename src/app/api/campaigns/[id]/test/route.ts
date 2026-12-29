@@ -1,4 +1,4 @@
-// POST /api/campaigns/[id]/test — send a single test email (flow, screen 12).
+// POST /api/campaigns/[id]/test: send a single test email.
 // Body: { to } (defaults to the logged-in admin). Renders the campaign exactly as a
 // real send (merge fields, tracking) but does NOT touch campaign_sends. Admin-only.
 import { NextResponse } from "next/server";

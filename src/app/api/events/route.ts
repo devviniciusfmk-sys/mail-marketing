@@ -1,4 +1,4 @@
-// GET /api/events — open/click events, filterable by campaign/contact/type. Admin-only.
+// GET /api/events: open/click events, filterable by campaign/contact/type. Admin-only.
 // Append-only ledger; there is no write endpoint here (events are created by the
 // public /t/o and /t/c tracking endpoints).
 import { NextResponse } from "next/server";

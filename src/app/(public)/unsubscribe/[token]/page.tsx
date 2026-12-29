@@ -1,4 +1,4 @@
-// SCREEN 16 — Public unsubscribe page (token-authed, no login). CRUD (public).
+// Public unsubscribe page (token-authed, no login).
 // Landing from {{unsubscribe_url}}; confirm -> write unsubscribes + flip status.
 // [token] = contacts.unsubscribe_token. Global scope (safest for compliance).
 import { redirect } from "next/navigation";
@@ -42,7 +42,7 @@ export default async function UnsubscribePage({
   const searchParams = await pendingSearchParams;
   const contact = await getContactByUnsubToken(params.token);
 
-  // — State: invalid token —
+  // State: invalid token
   if (!contact) {
     return (
       <main className={styles.root} data-screen="unsubscribe">
@@ -67,7 +67,7 @@ export default async function UnsubscribePage({
   const alreadyDone =
     contact.status === "unsubscribed" || searchParams?.done === "1";
 
-  // — State: confirmed / already unsubscribed —
+  // State: confirmed / already unsubscribed
   if (alreadyDone) {
     return (
       <main className={styles.root} data-screen="unsubscribe">
@@ -96,7 +96,7 @@ export default async function UnsubscribePage({
     );
   }
 
-  // — State: pending confirmation —
+  // State: pending confirmation
   return (
     <main className={styles.root} data-screen="unsubscribe">
       <BrandMark />

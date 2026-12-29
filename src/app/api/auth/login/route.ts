@@ -1,4 +1,4 @@
-// POST /api/auth/login — programmatic login (JSON). Mirrors the login page action.
+// POST /api/auth/login: programmatic login (JSON). Mirrors the login page action.
 // Body: { email, password } -> sets session cookie, returns the session user.
 import { NextResponse } from "next/server";
 import { z } from "zod";

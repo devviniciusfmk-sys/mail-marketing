@@ -27,7 +27,7 @@ function buildEnv() {
   const result = schema.safeParse(process.env);
   if (result.success) return result.data;
 
-  // During `next build` the runtime env vars may not be present — skip strict
+  // During `next build` the runtime env vars may not be present; skip strict
   // validation so the build can succeed; validation will run and fail fast on
   // server startup if any required var is missing.
   if (process.env.NEXT_PHASE === "phase-production-build") {

@@ -1,4 +1,4 @@
-// /api/contacts/[id] — GET · PATCH · DELETE. Admin-only.
+// /api/contacts/[id]: GET · PATCH · DELETE. Admin-only.
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";

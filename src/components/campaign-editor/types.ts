@@ -1,4 +1,4 @@
-// View + payload shapes for the campaign compose editor (SCREEN 11).
+// View + payload shapes for the campaign compose editor.
 // Server pages read via prisma and map Date -> ISO string so everything crossing
 // the server/client boundary is plain JSON. The editor's server actions live in
 // src/app/(admin)/campaigns/mutations.ts and consume CampaignInput.

@@ -1,6 +1,6 @@
 // Client-side email preview. Mirrors the server assembly in src/lib/render.ts
 // (renderEmail) with SAMPLE merge values so the composer sees roughly what a
-// recipient gets. Preview only — real tracking-pixel injection, link rewriting,
+// recipient gets. Preview only; real tracking-pixel injection, link rewriting,
 // and per-recipient tokens are applied server-side at send time and are omitted
 // here on purpose.
 import type { CampaignContentType } from "@/lib/enums";
@@ -20,8 +20,8 @@ function escapeHtml(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
-/** Substitute the locked merge placeholders with sample values. The tracking
- *  pixel resolves to empty (invisible) — matching a real send visually. */
+/** Substitute the supported merge placeholders with sample values. The tracking
+ *  pixel resolves to empty (invisible), matching a real send visually. */
 function substitutePlaceholders(html: string): string {
   const map: Record<string, string> = {
     name: escapeHtml(SAMPLE.name),
@@ -67,7 +67,7 @@ export function buildPreviewHtml({ bodyHtml, contentType, templateHtml }: Previe
   return substitutePlaceholders(html);
 }
 
-/** Subject line preview — {{name}}/{{email}} filled with sample values. */
+/** Subject line preview: {{name}}/{{email}} filled with sample values. */
 export function buildPreviewSubject(subject: string): string {
   return subject.replace(/\{\{\s*(name|email)\s*\}\}/g, (_m, key: string) =>
     key === "name" ? SAMPLE.name : SAMPLE.email,

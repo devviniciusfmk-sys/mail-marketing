@@ -1,4 +1,4 @@
-// SCREEN 13 — Campaign report (opens/clicks/unsub/bounce + per-recipient). COMPLEX.
+// Campaign report page: opens, clicks, unsubscribes, bounces and per-recipient rows.
 // Server component: aggregates delivery + engagement via campaignReport() (src/lib/
 // campaigns, read-only) and the first page of recipient rows via prisma, then renders
 // headline StatTiles + the client <RecipientsTable> for filtering/pagination.

@@ -1,7 +1,6 @@
-// SCREEN 2 — Dashboard data layer (server-only, read-only).
-// Reads live metrics directly via the Prisma client (allowed read-only path per the
-// screen brief). No src/lib server modules (auth/mailer/queue) are imported here — a
-// dashboard only reads. All aggregation is done in a single Promise.all round.
+// Dashboard data layer (server-only, read-only).
+// Reads live metrics directly via the Prisma client. No src/lib server modules
+// (auth/mailer/queue) are imported here, because a dashboard only reads. All aggregation is done in a single Promise.all round.
 import { prisma } from "@/lib/db";
 import type { CampaignSendStatus, ContactStatus } from "@/lib/enums";
 

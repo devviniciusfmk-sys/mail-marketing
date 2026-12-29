@@ -1,5 +1,5 @@
 // Shared helpers for Route Handlers under src/app/api/**.
-// Every (admin) API handler calls requireAdminApi() — which, unlike requireAdmin()
+// Every (admin) API handler calls requireAdminApi(), which, unlike requireAdmin()
 // (a redirect, for pages), returns a 401 JSON Response the handler re-throws.
 // Public token endpoints (/t/*, unsubscribe submit) call NONE of these.
 import { NextResponse } from "next/server";
@@ -35,7 +35,7 @@ export async function parseBody<T>(req: Request, schema: ZodSchema<T>): Promise<
   const text = await req.text();
   let raw: unknown;
   if (!text.trim()) {
-    raw = {}; // tolerate an empty body — schemas with all-optional fields still validate
+    raw = {}; // tolerate an empty body; schemas with all-optional fields still validate
   } else {
     try {
       raw = JSON.parse(text);

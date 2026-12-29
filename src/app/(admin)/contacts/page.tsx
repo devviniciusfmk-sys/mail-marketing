@@ -1,4 +1,4 @@
-// SCREEN 3 — Contacts list (searchable/filterable table). CRUD.
+// Contacts list page (searchable, filterable table).
 import { Suspense } from "react";
 import Link from "next/link";
 import { PageHeader, EmptyState, Spinner } from "@/components/ui";
