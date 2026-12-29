@@ -411,3 +411,124 @@ test("ECONNREFUSED on port 587 does not bounce", async () => {
   assert.match(result.lastError ?? "", /ECONNREFUSED/);
   assert.match(result.lastError ?? "", /:587/);
 });
+
+// Account or sender refusal pauses on any command, restores the attempt, and
+// keeps the SMTP text. A refusal tied to one recipient fails only that send.
+test("554 SendAsDeniedException pauses the account and does not spend an attempt", async () => {
+  const result = await deliver(
+    { data: "554 5.2.252 SendAsDeniedException.MapiExceptionSendAsDenied" },
+    { finalize: true },
+  );
+  assert.equal(result.campaign, "paused");
+  assert.equal(result.send, "queued");
+  assert.equal(result.attempts, 0);
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.failCount, 0);
+  assert.match(result.lastError ?? "", /SendAsDeniedException\.MapiExceptionSendAsDenied/);
+});
+
+test("550 Sender verification failed pauses the account and does not spend an attempt", async () => {
+  const result = await deliver({ rcpt: "550 Sender verification failed" }, { finalize: true });
+  assert.equal(result.campaign, "paused");
+  assert.equal(result.send, "queued");
+  assert.equal(result.attempts, 0);
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.failCount, 0);
+  assert.match(result.lastError ?? "", /Sender verification failed/);
+});
+
+test("553 5.7.1 sender is not allowed from this account pauses", async () => {
+  const result = await deliver(
+    { rcpt: "553 5.7.1 Sender is not allowed to send from this account" },
+    { finalize: true },
+  );
+  assert.equal(result.campaign, "paused");
+  assert.equal(result.send, "queued");
+  assert.equal(result.attempts, 0);
+  assert.equal(result.contact, "enabled");
+  assert.match(result.lastError ?? "", /not allowed to send from this account/);
+});
+
+test("554 sender address rejected at the end of DATA pauses the account", async () => {
+  const result = await deliver(
+    { data: "554 5.7.1 <news@example.test>: Sender address rejected: not owned by user" },
+    { finalize: true },
+  );
+  assert.equal(result.campaign, "paused");
+  assert.equal(result.send, "queued");
+  assert.equal(result.attempts, 0);
+  assert.equal(result.contact, "enabled");
+  assert.match(result.lastError ?? "", /Sender address rejected/);
+});
+
+test("550 Sender denied at the end of DATA pauses the account", async () => {
+  const result = await deliver(
+    { data: "550 5.7.1 Sender denied" },
+    { finalize: true },
+  );
+  assert.equal(result.campaign, "paused");
+  assert.equal(result.send, "queued");
+  assert.equal(result.attempts, 0);
+  assert.equal(result.contact, "enabled");
+  assert.match(result.lastError ?? "", /Sender denied/);
+});
+
+test("550 5.7.1 sender not allowed to send to this recipient fails only that send", async () => {
+  const result = await deliver(
+    { rcpt: "550 5.7.1 Sender not allowed to send to this recipient" },
+    { finalize: true },
+  );
+  assert.equal(result.campaign, "sent");
+  assert.equal(result.send, "failed");
+  assert.equal(result.attempts, 1);
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.failCount, 1);
+});
+
+test("550 5.7.1 sender not allowed by recipient policy fails only that send", async () => {
+  const result = await deliver(
+    { rcpt: "550 5.7.1 <x@dest.test>: Sender not allowed by recipient policy" },
+    { finalize: true },
+  );
+  assert.equal(result.campaign, "sent");
+  assert.equal(result.send, "failed");
+  assert.equal(result.attempts, 1);
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.failCount, 1);
+});
+
+test("550 5.7.1 sender blocked by this recipient fails only that send", async () => {
+  const result = await deliver(
+    { rcpt: "550 5.7.1 Sender blocked by this recipient" },
+    { finalize: true },
+  );
+  assert.equal(result.campaign, "sent");
+  assert.equal(result.send, "failed");
+  assert.equal(result.attempts, 1);
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.failCount, 1);
+});
+
+test("550 5.7.1 sender blocked by recipient fails only that send", async () => {
+  const result = await deliver(
+    { rcpt: "550 5.7.1 Sender blocked by recipient" },
+    { finalize: true },
+  );
+  assert.equal(result.campaign, "sent");
+  assert.equal(result.send, "failed");
+  assert.equal(result.attempts, 1);
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.failCount, 1);
+});
+
+test("550 5.7.1 sender rejected by the recipient block list fails only that send", async () => {
+  const result = await deliver(
+    { rcpt: "550 5.7.1 Sender rejected by recipient's personal block list" },
+    { finalize: true },
+  );
+  assert.equal(result.campaign, "sent");
+  assert.equal(result.send, "failed");
+  assert.equal(result.attempts, 1);
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.failCount, 1);
+});

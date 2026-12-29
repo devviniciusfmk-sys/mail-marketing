@@ -122,14 +122,21 @@ Run one queue worker per installation: its sliding 60-second rate window reads t
 SMTP setting saved in the UI. A restart resets this in-memory window. A permanent
 recipient-address rejection (`5.1.1`, `5.1.2`, `5.1.3`, `5.1.6` or `5.1.10` on `RCPT TO`)
 marks that contact bounced. A wrong password, a saved username with an empty password,
-a `5xx` on `MAIL FROM`, sender status `5.1.7` or `5.1.8`, or a refusal of the sender
-pauses the campaign. That refusal may arrive on `RCPT TO` (`550 Sender verify failed`,
-`550 5.7.1 Sender not allowed`, `550 5.7.1 Sender rejected`) or at the end of `DATA`
-(`SendAsDenied`, `not allowed to send as`, `permissions to send as`). The send stays
-queued, its attempt count returns to the value from before that try, and the SMTP text
-is stored on that row in `campaign_sends.last_error`. The worker does not try the other
-contacts while the campaign is paused. A `5.7.1` that rejects the message, such as spam,
-fails only that send and leaves the contact enabled. The status code alone does not decide.
+a `5xx` on `MAIL FROM`, sender status `5.1.7` or `5.1.8`, or a refusal of the sending
+account pauses the campaign. An account refusal names the sender or the mailbox:
+`550 Sender verify failed`, `550 Sender verification failed`, `550 5.7.1 Sender not allowed`,
+`553 5.7.1 Sender is not allowed to send from this account`, `550 5.7.1 Sender rejected`,
+and, on `RCPT TO` or at the end of `DATA`, `SendAsDenied` (including `SendAsDeniedException`),
+`Sender address rejected`, `Sender denied`, `not allowed to send as` and `permissions to send as`.
+The send stays queued, its attempt count returns to the value from before that try, and the
+SMTP text is stored on that row in `campaign_sends.last_error`. The worker does not try the
+other contacts while the campaign is paused. A refusal tied to one recipient does not pause
+and does not bounce: that send fails and the campaign continues. That includes
+`Sender not allowed to send to this recipient`, `Sender not allowed by recipient policy`,
+`Sender blocked by this recipient`, `Sender blocked by recipient` and
+`Sender rejected by recipient's personal block list`. A `5.7.1` that rejects the message,
+such as spam, fails only that send and leaves the contact enabled. The status code alone
+does not decide.
 Exhausted transient retries do not bounce a valid contact.
 Asynchronous provider bounce webhooks are not implemented.
 

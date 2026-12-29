@@ -109,12 +109,13 @@ const SENDER_IS_REFUSED = new RegExp(
   "i",
 );
 const REFUSED_SENDER = new RegExp("\\b" + SENDER_REFUSAL_WORD + "\\s+senders?\\b", "i");
-// These name the account, including on DATA. A recipient block that only
-// mentions the sender inside another clause stays on the clause rule above.
+// These name the account, including on DATA. "is not allowed" still names the
+// account. SendAsDenied stays a token when the provider glues Exception to it.
+// A refusal tied to one recipient is matched separately and does not pause.
 const ACCOUNT_SENDER_REFUSAL = [
-  /\bsenders?\b(?:'s)?(?:\s+(?:e-?mail|mailbox|address|domain|mail))?\s+verify\s+failed\b/i,
-  /\bsenders?\b(?:'s)?(?:\s+(?:e-?mail|mailbox|address|domain|mail))?\s+not\s+allowed\b/i,
-  /\bSendAsDenied\b/,
+  /\bsenders?\b(?:'s)?(?:\s+(?:e-?mail|mailbox|address|domain|mail))?\s+verif(?:y|ication)\s+failed\b/i,
+  /\bsenders?\b(?:'s)?(?:\s+(?:e-?mail|mailbox|address|domain|mail))?\s+(?:(?:is|was|has been|been)\s+)?not\s+allowed\b/i,
+  /\bSendAsDenied/,
   /\bnot\s+allowed\s+to\s+send\s+as\b/i,
   /\bpermissions?\s+to\s+send\s+as\b/i,
 ];
@@ -133,13 +134,25 @@ function accountSenderRefusal(response: string | undefined): boolean {
   return ACCOUNT_SENDER_REFUSAL.some((pattern) => pattern.test(text));
 }
 
+// The provider refused this recipient, not the sending account. "to this
+// recipient", "by recipient policy" and "recipient's block list" are that
+// send only. "Recipient address rejected" does not match.
+function recipientScopedRefusal(response: string | undefined): boolean {
+  const text = withoutMailboxAddresses(response ?? "");
+  return /\bto\s+(?:this\s+)?recipients?\b/i.test(text)
+    || /\bby\s+(?:this\s+)?recipients?\b/i.test(text)
+    || /\brecipients?'(?:s)?\b/i.test(text)
+    || /\brecipient\s+polic(?:y|ies)\b/i.test(text);
+}
+
 // Nodemailer refuses AUTH locally when the saved user has no password.
 function missingCredentials(result: { error?: string; command?: string }): boolean {
   return result.command === "API" &&
     /^Missing credentials for "[A-Z][A-Z0-9-]*"$/.test(result.error ?? "");
 }
 
-// A wrong password or a rejected sender is the account, not one contact.
+// A wrong password or a refusal of the sending account pauses the campaign.
+// A permanent refusal tied to one recipient does not.
 function pausesTheCampaign(result: {
   responseCode?: number; command?: string; response?: string; error?: string;
 }): boolean {
@@ -152,8 +165,9 @@ function pausesTheCampaign(result: {
   const status = enhancedStatus(result.response);
   if (status != null && SENDER_STATUS.has(status)) return true;
   if (command.startsWith("MAIL FROM") && permanent) return true;
+  if (permanent && recipientScopedRefusal(result.response)) return false;
   if (permanent && accountSenderRefusal(result.response)) return true;
-  if (command.startsWith("RCPT") && permanent && explicitSenderRefusal(result.response)) return true;
+  if (permanent && explicitSenderRefusal(result.response)) return true;
   return false;
 }
 
