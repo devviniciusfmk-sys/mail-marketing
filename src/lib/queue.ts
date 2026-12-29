@@ -145,6 +145,21 @@ function recipientScopedRefusal(response: string | undefined): boolean {
     || /\brecipient\s+polic(?:y|ies)\b/i.test(text);
 }
 
+// The sending identity is not verified at the provider. SES uses one sentence
+// for the sender and for a sandbox recipient: pause only when a listed address
+// is not this recipient alone.
+function unverifiedSender(response: string | undefined, recipient?: string): boolean {
+  const text = withoutMailboxAddresses(response ?? "");
+  if (/\bsender you used is not valid\b/i.test(text)) return true;
+  if (/\bdoes not match a verified sender identity\b/i.test(text)) return true;
+  if (!/\bemail address is not verified\b/i.test(text)) return false;
+  const listed = [...(response ?? "").matchAll(/<?([^\s<>@]+@[^\s<>]+)>?/g)]
+    .map((match) => match[1].toLowerCase());
+  const to = (recipient ?? "").toLowerCase();
+  if (to && listed.length > 0 && listed.every((address) => address === to)) return false;
+  return true;
+}
+
 // Nodemailer refuses AUTH locally when the saved user has no password.
 function missingCredentials(result: { error?: string; command?: string }): boolean {
   return result.command === "API" &&
@@ -155,7 +170,7 @@ function missingCredentials(result: { error?: string; command?: string }): boole
 // A permanent refusal tied to one recipient does not.
 function pausesTheCampaign(result: {
   responseCode?: number; command?: string; response?: string; error?: string;
-}): boolean {
+}, recipient?: string): boolean {
   const code = result.responseCode;
   const command = result.command ?? "";
   const permanent = code != null && code >= 500 && code < 600;
@@ -166,6 +181,7 @@ function pausesTheCampaign(result: {
   if (status != null && SENDER_STATUS.has(status)) return true;
   if (command.startsWith("MAIL FROM") && permanent) return true;
   if (permanent && recipientScopedRefusal(result.response)) return false;
+  if (permanent && unverifiedSender(result.response, recipient)) return true;
   if (permanent && accountSenderRefusal(result.response)) return true;
   if (permanent && explicitSenderRefusal(result.response)) return true;
   return false;
@@ -245,7 +261,7 @@ async function processSend(sendId: string): Promise<"sent" | "retry" | "failed" 
 
   // A bad login or a rejected sender stops the campaign. The contact keeps
   // every attempt, and the SMTP text is the reason shown on the send.
-  if (pausesTheCampaign(result)) {
+  if (pausesTheCampaign(result, send.email)) {
     await prisma.$transaction([
       prisma.campaign.update({
         where: { id: campaign.id },

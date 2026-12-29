@@ -127,7 +127,9 @@ account pauses the campaign. An account refusal names the sender or the mailbox:
 `550 Sender verify failed`, `550 Sender verification failed`, `550 5.7.1 Sender not allowed`,
 `553 5.7.1 Sender is not allowed to send from this account`, `550 5.7.1 Sender rejected`,
 and, on `RCPT TO` or at the end of `DATA`, `SendAsDenied` (including `SendAsDeniedException`),
-`Sender address rejected`, `Sender denied`, `not allowed to send as` and `permissions to send as`.
+`Sender address rejected`, `Sender denied`, `not allowed to send as`, `permissions to send as`,
+an unverified sender (`Email address is not verified` when the listed address is not only
+this recipient, `sender you used is not valid`, `does not match a verified Sender Identity`).
 The send stays queued, its attempt count returns to the value from before that try, and the
 SMTP text is stored on that row in `campaign_sends.last_error`. The worker does not try the
 other contacts while the campaign is paused. A refusal tied to one recipient does not pause

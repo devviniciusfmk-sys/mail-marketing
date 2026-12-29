@@ -532,3 +532,64 @@ test("550 5.7.1 sender rejected by the recipient block list fails only that send
   assert.equal(result.contact, "enabled");
   assert.equal(result.failCount, 1);
 });
+
+// An unverified sending identity is the account. The same SES sentence that
+// names only this recipient is that send, not a pause.
+test("554 unverified SES sender pauses and does not spend an attempt", async () => {
+  const result = await deliver(
+    {
+      data: "554 Message rejected: Email address is not verified. The following identities failed the check in region US-EAST-1: news@example.test",
+    },
+    { finalize: true },
+  );
+  assert.equal(result.campaign, "paused");
+  assert.equal(result.send, "queued");
+  assert.equal(result.attempts, 0);
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.failCount, 0);
+  assert.match(result.lastError ?? "", /Email address is not verified/);
+});
+
+test("550 Brevo sender is not valid pauses and does not spend an attempt", async () => {
+  const result = await deliver(
+    {
+      data: "550 Sending has been rejected because the sender you used is not valid. Validate your sender or authenticate your domain",
+    },
+    { finalize: true },
+  );
+  assert.equal(result.campaign, "paused");
+  assert.equal(result.send, "queued");
+  assert.equal(result.attempts, 0);
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.failCount, 0);
+  assert.match(result.lastError ?? "", /sender you used is not valid/);
+});
+
+test("550 SendGrid unverified sender identity pauses and does not spend an attempt", async () => {
+  const result = await deliver(
+    {
+      data: "550 The from address does not match a verified Sender Identity. Mail cannot be sent until this error is resolved.",
+    },
+    { finalize: true },
+  );
+  assert.equal(result.campaign, "paused");
+  assert.equal(result.send, "queued");
+  assert.equal(result.attempts, 0);
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.failCount, 0);
+  assert.match(result.lastError ?? "", /verified Sender Identity/);
+});
+
+test("554 SES unverified recipient only fails that send", async () => {
+  const result = await deliver(
+    {
+      data: "554 Message rejected: Email address is not verified. The following identities failed the check in region US-EAST-1: user@example.test",
+    },
+    { finalize: true },
+  );
+  assert.equal(result.campaign, "sent");
+  assert.equal(result.send, "failed");
+  assert.equal(result.attempts, 1);
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.failCount, 1);
+});
