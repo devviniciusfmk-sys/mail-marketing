@@ -1,6 +1,6 @@
 // Send-queue worker. Drains campaign_sends (status='queued' AND next_attempt_at <=
 // now()) at <= rate_per_minute, sends via the mailer, and handles retry/backoff +
-// terminal transitions (contract flows §6). Runnable standalone via `npm run worker`,
+// terminal transitions (see "How sending works" in the README). Runnable standalone via `npm run worker`,
 // or driven one-shot in-process by the send API route.
 import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -49,7 +49,7 @@ export async function materializeCampaignSends(campaignId: string): Promise<Mate
     if (seen.has(contact.id)) continue;
     seen.add(contact.id);
 
-    // Suppression rule (contract §2): unsubscribed/bounced contact => skipped.
+    // Suppression rule: unsubscribed/bounced contact => skipped.
     const suppressed =
       contact.status === "unsubscribed" || contact.status === "bounced"
         ? contact.status === "bounced"
@@ -73,7 +73,7 @@ export async function materializeCampaignSends(campaignId: string): Promise<Mate
       if (suppressed) skipped++;
       else queued++;
     } catch (err) {
-      // Unique(campaign, contact) — already materialized; ignore duplicates.
+      // Unique(campaign, contact): already materialized; ignore duplicates.
       if (!(err instanceof Error && /Unique constraint|P2002/.test(err.message))) throw err;
     }
   }
@@ -315,7 +315,7 @@ async function processSend(sendId: string): Promise<"sent" | "retry" | "failed" 
 
 /**
  * Promote `scheduled` campaigns whose scheduledAt has arrived into `sending` by
- * materializing their sends (flow 5, scheduler firing). Idempotent.
+ * materializing their sends (scheduler firing). Idempotent.
  */
 export async function promoteDueScheduledCampaigns(): Promise<number> {
   const due = await prisma.campaign.findMany({
