@@ -141,11 +141,6 @@ delivery, tracking, redirect rejection and unsubscribe. Use the dedicated QA
 stack for the following queue check. Run it from the repository root with the
 development dependencies installed.
 
-**Known failure on the current version.** The queue check sets a limit of two
-attempts. After two SMTP `450` replies it expects the contact to be `enabled`.
-The worker records `bounced`, so the script exits with status 1 before it checks
-suppression, scheduling or rate limiting.
-
 ```bash
 docker compose -p mail-marketing-qa -f docker-compose.qa.yml stop worker
 node --import tsx scripts/queue-acceptance.ts
@@ -162,27 +157,31 @@ To shut down the QA stack, run `docker compose -p mail-marketing-qa -f docker-co
 ### Queue worker and bounces
 
 Run one queue worker per installation: its sliding 60-second rate window reads the
-SMTP setting saved in the UI. A restart resets this in-memory window.
-
-A contact marked `bounced` is skipped in later campaigns. The worker uses
-the mailer's recipient-rejection flag and the **text** of the error to decide
-whether to mark a contact. The text can describe a provider or connection
-problem even when the address is valid.
-
-| SMTP outcome | What the worker does |
-| --- | --- |
-| Recipient rejected with a 5xx reply and enhanced status such as `5.1.1` | Fails the send and marks the contact `bounced` immediately. |
-| The message contains a standalone number from 500 to 599, or the word `ENVELOPE` | Same immediate bounce. A refusal at `127.0.0.1:587` matches on the port number alone. |
-| All recipients refused with `421` or `450`, without an immediate-bounce match | Retries up to `SEND_MAX_ATTEMPTS` total attempts (default 3). A persistent reply such as `450 Try later` then fails the send and marks the contact `bounced`. |
-
-For other failures the worker retries with backoff. At the attempt limit it
-fails the send. It preserves the contact's status only if the final message
-contains one of the words `ECONNREFUSED`, `ETIMEDOUT`, `ECONNRESET`,
-`EHOSTUNREACH` or `ENETUNREACH` and no immediate-bounce rule matched.
-For example, a refusal at `127.0.0.1:1599` with `ECONNREFUSED` leaves the
-contact enabled. A greeting timeout reported as `Greeting never received`
-marks it `bounced` after the last attempt.
-
+SMTP setting saved in the UI. A restart resets this in-memory window. A permanent
+recipient-address rejection (`5.1.1`, `5.1.2`, `5.1.3`, `5.1.6` or `5.1.10` on `RCPT TO`)
+marks that contact bounced. A wrong password, a saved username with an empty password,
+a `5xx` on `MAIL FROM`, sender status `5.1.7` or `5.1.8`, or a refusal of the sending
+account pauses the campaign. An account refusal names the sender or the mailbox:
+`550 Sender verify failed`, `550 Sender verification failed`, `550 5.7.1 Sender not allowed`,
+`553 5.7.1 Sender is not allowed to send from this account`, `550 5.7.1 Sender rejected`,
+and, on `RCPT TO` or at the end of `DATA`, `SendAsDenied` (including `SendAsDeniedException`),
+`Sender address rejected`, `Sender denied`, `not allowed to send as`, `permissions to send as`,
+an unverified sender (`Email address is not verified` when the listed address is not only
+this recipient, `sender you used is not valid`, `does not match a verified Sender Identity`).
+The send stays queued, its attempt count returns to the value from before that try, and the
+SMTP text is stored on that row in `campaign_sends.last_error`. The worker does not try the
+other contacts while the campaign is paused. The campaign pauses only for the recognized
+authentication and sender failures listed above, not for every permanent error. A recognized
+recipient-policy refusal does not pause and does not bounce: that send fails and the campaign
+continues. That includes `Sender not allowed to send to this recipient`,
+`Sender not allowed by recipient policy`, `Sender blocked by this recipient`,
+`Sender blocked by recipient` and `Sender rejected by recipient's personal block list`.
+An unknown address is also one recipient: a permanent `RCPT TO` of `5.1.1`, `5.1.2`,
+`5.1.3`, `5.1.6` or `5.1.10` can mark that contact bounced. Any other `5xx` ends that send
+immediately and leaves the contact enabled. A `5.7.1` that rejects the message, such as
+spam, is one of those. The status code alone does not decide. Only a failure that allows
+another try waits `SEND_RETRY_BACKOFF_SECONDS × 2^(attempt-1)`. The first wait is the base.
+An exhausted `450` fails the send and does not bounce the contact.
 Asynchronous provider bounce webhooks are not implemented.
 
 ## Configuration (env vars)
