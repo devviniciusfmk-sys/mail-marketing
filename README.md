@@ -119,9 +119,16 @@ Both scripts remove only their own database fixtures. The QA stack uses local te
 it is not a production deployment. Stop it with the same compose command and `down`.
 
 Run one queue worker per installation: its sliding 60-second rate window reads the
-SMTP setting saved in the UI. A restart resets this in-memory window. Permanent
-recipient errors with SMTP enhanced status `5.1.x` mark contacts bounced; authentication
-failures and exhausted transient retries do not suppress valid recipients.
+SMTP setting saved in the UI. A restart resets this in-memory window. A permanent
+recipient-address rejection (`5.1.1`, `5.1.2`, `5.1.3`, `5.1.6` or `5.1.10` on `RCPT TO`)
+marks that contact bounced. A wrong password, a `5xx` on `MAIL FROM`, sender status
+`5.1.7` or `5.1.8`, or an explicit sender refusal on `RCPT TO` (for example
+`550 5.7.1 Sender rejected`) pauses the campaign. The send stays queued, its attempt
+count returns to the value from before that try, and the SMTP text is stored on that
+row in `campaign_sends.last_error`. The worker does not try the other contacts while
+the campaign is paused. A `5.7.1` that rejects the message, such as spam, fails only
+that send and leaves the contact enabled. The status code alone does not decide.
+Exhausted transient retries do not bounce a valid contact.
 Asynchronous provider bounce webhooks are not implemented.
 
 ## Configuration (env vars)
@@ -178,7 +185,9 @@ Campaigns materialize one `campaign_sends` row per unique sendable recipient. A
 background **worker** drains the queue at up to `SEND_RATE_PER_MINUTE`, sending via
 your SMTP provider. Failures retry with exponential backoff
 (`SEND_RETRY_BACKOFF_SECONDS × 2^attempt`) up to `SEND_MAX_ATTEMPTS`, after which
-the send is marked `failed`. Every email carries a tracking pixel, click-redirect
+the send is marked `failed`. When the provider rejects the sender or the login,
+the campaign pauses instead: no attempt is spent, and the reason is
+`campaign_sends.last_error`. Every email carries a tracking pixel, click-redirect
 links, and an unsubscribe link — all built from `APP_URL`, so it **must** be the
 externally reachable URL or those links will break.
 

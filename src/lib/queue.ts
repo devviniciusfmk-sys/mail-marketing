@@ -96,17 +96,27 @@ function enhancedStatus(response: string | undefined): string | undefined {
   return /^\d{3}[ -](\d\.\d{1,3}\.\d{1,3})\b/.exec(response ?? "")?.[1];
 }
 
+// 5.7.1 is shared by content blocks and sender blocks. Only words that name
+// the sender, next to a refusal, count. "Message rejected as spam" does not.
+function explicitSenderRefusal(response: string | undefined): boolean {
+  const text = response ?? "";
+  return /\bsender\b[\s\S]{0,80}\b(?:rejected|refused|denied|not authorized|unauthori[sz]ed)\b/i.test(text)
+    || /\b(?:rejected|refused|denied|unauthori[sz]ed)\s+sender\b/i.test(text);
+}
+
 // A wrong password or a rejected sender is the account, not one contact.
 function pausesTheCampaign(result: {
   responseCode?: number; command?: string; response?: string;
 }): boolean {
   const code = result.responseCode;
   const command = result.command ?? "";
+  const permanent = code != null && code >= 500 && code < 600;
   if (code != null && AUTH_REPLY_CODES.has(code)) return true;
-  if (command.startsWith("AUTH") && code != null && code >= 500 && code < 600) return true;
+  if (command.startsWith("AUTH") && permanent) return true;
   const status = enhancedStatus(result.response);
   if (status != null && SENDER_STATUS.has(status)) return true;
-  if (command.startsWith("MAIL FROM") && code != null && code >= 500 && code < 600) return true;
+  if (command.startsWith("MAIL FROM") && permanent) return true;
+  if (command.startsWith("RCPT") && permanent && explicitSenderRefusal(result.response)) return true;
   return false;
 }
 

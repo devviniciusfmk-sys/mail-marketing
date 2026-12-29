@@ -178,8 +178,8 @@ test("556 5.1.10 null MX bounces the contact", async () => {
   assert.equal(result.send, "failed");
 });
 
-test("a quoted 5.1.1 inside a 5.7.1 policy reply does not bounce", async () => {
-  const result = await deliver({ rcpt: "550 5.7.1 Sender not authorized (earlier status 5.1.1)" });
+test("a quoted 5.1.1 inside a 5.7.1 content reply does not bounce", async () => {
+  const result = await deliver({ rcpt: "550 5.7.1 Message rejected as spam (earlier status 5.1.1)" });
   assert.equal(result.contact, "enabled");
   assert.equal(result.send, "failed");
   assert.equal(result.campaign, "sending");
@@ -217,6 +217,23 @@ test("553 5.1.7 rejected sender pauses and does not bounce", async () => {
 
 test("550 5.7.1 spam fails the send and keeps the contact", async () => {
   const result = await deliver({ rcpt: "550 5.7.1 Message rejected as spam" });
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.send, "failed");
+  assert.equal(result.campaign, "sending");
+  assert.equal(result.attempts, 1);
+});
+
+test("550 5.7.1 explicit sender refusal pauses and does not spend an attempt", async () => {
+  const result = await deliver({ rcpt: "550 5.7.1 Sender rejected by domain policy" });
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.campaign, "paused");
+  assert.equal(result.send, "queued");
+  assert.equal(result.attempts, 0);
+  assert.match(result.lastError ?? "", /Sender rejected/);
+});
+
+test("550 5.7.1 relay refusal fails the send and keeps the contact", async () => {
+  const result = await deliver({ rcpt: "550 5.7.1 Relay access denied" });
   assert.equal(result.contact, "enabled");
   assert.equal(result.send, "failed");
   assert.equal(result.campaign, "sending");
