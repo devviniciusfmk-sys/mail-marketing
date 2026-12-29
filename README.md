@@ -10,8 +10,11 @@
 
 **mail-marketing** is a self-hosted app for sending bulk email to lists you own:
 contacts, lists, templates, campaigns, scheduling, unsubscribe handling and
-open/click tracking, all behind a mandatory admin login. I borrowed the structure
-from [Listmonk](https://listmonk.app) and the vocabulary from Mailchimp.
+open/click tracking. The admin panel and its API require an admin login. The
+open pixel, click redirect and unsubscribe links do not: they are opened by the
+people who receive the email, so they are authorized by a per-recipient token in
+the link. I borrowed the structure from [Listmonk](https://listmonk.app) and the
+vocabulary from Mailchimp.
 
 It is:
 
@@ -29,7 +32,8 @@ It is not:
 - Template editor and campaigns, with scheduling and sending to a list.
 - Unsubscribe link on every email, plus open and click tracking.
 - Send queue with a per-minute rate limit, retries and backoff.
-- Admin login (session cookie) in front of everything.
+- Admin login (session cookie) for the panel and the API. Tracking and
+  unsubscribe links work without a login and use the token in the link.
 
 ## Screenshots
 
@@ -48,32 +52,52 @@ docker compose up -d      # app + postgres + worker, runs migrations on boot
 # open http://localhost:3000 and log in with ADMIN_EMAIL / ADMIN_PASSWORD
 ```
 
-Database migrations and the first-admin bootstrap run on first boot (see
+Migrations and the seed run every time the app container starts (see
 `docker/entrypoint.sh`). Postgres starts first, and the app waits for its
-healthcheck before migrating.
+healthcheck before migrating. The seed creates the admin from `ADMIN_EMAIL` if
+no user has that email (an existing admin's password is never overwritten) and
+writes the SMTP settings row. With an empty database it also creates demo data:
+20 example contacts, 3 lists, 3 templates and a campaign named "Welcome blast"
+that is already marked as sent.
 
 > **The `worker` service is required.** `docker compose up` starts it with the app.
 > If you leave it out or it crashes, campaigns enqueue `campaign_sends` rows but
 > nothing drains them, so no email is sent and campaigns stay in `sending`.
 
-## Local development (without Docker)
+## Local development
 
-For a local SMTP inbox without sending external email, set the admin password and
-session secret in `.env`, then run
-`docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build`.
-Open the app on port 3000 and MailHog on `http://localhost:8025`.
-The override selects the local database and unauthenticated MailHog transport;
-use the base compose file with your own SMTP configuration for deployment.
+There are two ways to run it locally. In both, MailHog captures outgoing email, so
+nothing leaves your machine. Its inbox is at `http://localhost:8025`.
 
-Requires **Node ≥ 20** and a local PostgreSQL.
+### Everything in Docker
 
 ```bash
+docker compose -f docker-compose.yml -f docker-compose.local.yml --profile dev up -d --build
+```
+
+Set a strong `ADMIN_PASSWORD` (12 characters or more) and a `SESSION_SECRET` in
+`.env` first. This starts the app, worker, Postgres and MailHog. The override
+points the app and the worker at MailHog with host `mailhog` and port `1025`, and
+the seed saves those values into the SMTP settings. If you edit them by hand in
+**Settings → SMTP**, use host `mailhog`, not `localhost`: inside the compose
+network `localhost` is the container itself. The app is on port 3000.
+
+### App on your machine, MailHog in Docker
+
+Requires **Node ≥ 20** and your own PostgreSQL.
+
+```bash
+docker compose --profile dev up -d mailhog   # MailHog only
 npm install
 cp .env.example .env            # point DATABASE_URL at your local Postgres
 npm run migrate                 # apply migrations (prisma migrate deploy)
-npm run seed                    # create first admin + SMTP settings row
+npm run seed                    # create the first admin, the SMTP settings row and demo data
 npm run dev                     # http://localhost:3000
 ```
+
+In **Settings → SMTP**, set host `localhost` and port `1025`, with no
+authentication. This is correct here because the app runs on your machine and
+MailHog publishes port 1025 on it.
 
 > **Run the queue worker in a second terminal:**
 >
@@ -87,18 +111,6 @@ npm run dev                     # http://localhost:3000
 > `status=queued`.
 
 To add a schema change during development: `npm run migrate:dev -- --name your_change`.
-
-### Local email testing (MailHog)
-
-To capture outgoing emails locally without hitting an external SMTP server, start
-MailHog via the `dev` profile:
-
-```bash
-docker compose --profile dev up -d
-```
-
-- Inbox UI: **http://localhost:8025**
-- In **Settings → SMTP**, set host `localhost` and port `1025`. No authentication is needed.
 
 ### Tests and acceptance checks
 
@@ -123,10 +135,25 @@ settings afterwards. Both scripts remove only their own database fixtures. The s
 uses local test credentials and is not meant for production. Stop it with the same
 compose command and `down`.
 
+### Queue worker and bounces
+
 Run one queue worker per installation: its sliding 60-second rate window reads the
-SMTP setting saved in the UI. A restart resets this in-memory window. Permanent
-recipient errors with SMTP enhanced status `5.1.x` mark contacts bounced; authentication
-failures and exhausted transient retries do not suppress valid recipients.
+SMTP setting saved in the UI. A restart resets this in-memory window.
+
+When a send fails, `src/lib/queue.ts` decides what happens to the send and to its
+contact:
+
+- **Immediate bounce, no retry.** The send is marked `failed` and the contact
+  `bounced` when the error text contains a 5xx code, when the recipient is
+  rejected with enhanced status `5.1.x`, or when every recipient was rejected
+  (`EENVELOPE`). The 5xx check is on the error text, so any 5xx reply counts,
+  including an authentication failure such as `535`.
+- **Retries.** Any other error is retried up to `SEND_MAX_ATTEMPTS`. When they run
+  out, the send is `failed` and the contact is marked `bounced`, unless the last
+  error is a connection error (`ECONNREFUSED`, `ETIMEDOUT`, `ECONNRESET`,
+  `EHOSTUNREACH` or `ENETUNREACH`). In that case the contact stays enabled. A 4xx
+  reply that never clears (for example `450`) therefore ends in `bounced`.
+
 Asynchronous provider bounce webhooks are not implemented.
 
 ## Configuration (env vars)
@@ -141,18 +168,21 @@ provider values.
 | `PORT` | Port the app listens on (default `3000`). |
 | `DATABASE_URL` | Postgres connection string. |
 | `SESSION_SECRET` | Secret signing session cookies (≥ 32 chars). `openssl rand -hex 32`. |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | First-run admin bootstrap (only if no users exist). |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Admin created by the seed if no user has that email. Required, 12 characters or more. An existing admin is never overwritten. |
 | `SMTP_HOST` / `SMTP_PORT` | Your SMTP server host + port. |
 | `SMTP_USER` / `SMTP_PASS` | SMTP credentials. |
 | `SMTP_SECURE` | `none` \| `starttls` \| `ssl` (matches `smtp_settings.security`). |
 | `SMTP_FROM_NAME` / `SMTP_FROM_EMAIL` | Default sender (overridable per campaign). |
 | `SEND_RATE_PER_MINUTE` | Max emails dispatched per minute. |
-| `SEND_MAX_ATTEMPTS` | Max delivery attempts before a send is `failed`. |
-| `SEND_RETRY_BACKOFF_SECONDS` | Base backoff seconds (exponential). |
+| `SEND_MAX_ATTEMPTS` | Max delivery attempts before a send is `failed`. The worker reads it from the environment. |
+| `SEND_RETRY_BACKOFF_SECONDS` | Base backoff seconds (exponential). The worker reads it from the environment. |
 | `SMTP_MAX_CONNECTIONS` | SMTP connection pool size. |
 
-The `SMTP_*` and rate/backoff vars **seed** the editable `smtp_settings` row on
-first boot and override it on every boot.
+The seed writes the `SMTP_*` vars (host, port, user, password, security, sender),
+`SMTP_MAX_CONNECTIONS` and `SEND_RATE_PER_MINUTE` into the editable
+`smtp_settings` row. It runs on every start of the app container, so those values
+overwrite what you saved in the UI on the next restart. `SEND_MAX_ATTEMPTS` and
+`SEND_RETRY_BACKOFF_SECONDS` are not stored in that row.
 
 ## SMTP setup
 
@@ -182,8 +212,10 @@ Use `SMTP_SECURE` = `starttls` for port 587, `ssl` for port 465, `none` for 25.
 A campaign creates one `campaign_sends` row per unique recipient that can receive
 it. The **worker** drains the queue at up to `SEND_RATE_PER_MINUTE`, sending through
 your SMTP provider. Failures retry with exponential backoff
-(`SEND_RETRY_BACKOFF_SECONDS × 2^attempt`) up to `SEND_MAX_ATTEMPTS`, after which
-the send is marked `failed`. Every email carries a tracking pixel, click-redirect
+(`SEND_RETRY_BACKOFF_SECONDS × 2^(attempt-1)`, so the first retry waits the base
+value) up to `SEND_MAX_ATTEMPTS`, after which the send is marked `failed`. See
+[Queue worker and bounces](#queue-worker-and-bounces) for what happens to the
+contact. Every email carries a tracking pixel, click-redirect
 links and an unsubscribe link. All of them are built from `APP_URL`, so it must be
 the externally reachable URL or those links break.
 
@@ -192,14 +224,15 @@ the externally reachable URL or those links break.
 - Put a reverse proxy (nginx/Caddy/Traefik) with TLS in front and set `APP_URL`
   to the public `https://` URL.
 - Persist the Postgres named volume (`pgdata`) and back it up regularly.
-- The `db` service is not exposed to the host by default.
+- `docker-compose.yml` publishes the `db` service on port 5432 of all host
+  interfaces, and the default `POSTGRES_PASSWORD` is `mailer`. On a server, remove
+  the `ports` entry of `db` or bind it to `127.0.0.1`, and set your own password.
 
 ## Roadmap
 
-**Bounces:** in v1 they are handled at send time only. A contact is marked `bounced`
-on a permanent SMTP error (5.x.x enhanced status) or when all retries are
-exhausted. Asynchronous bounce handling (provider webhook or IMAP polling) is left
-for v2.
+**Bounces:** in v1 they are handled at send time only, with the rules listed under
+[Queue worker and bounces](#queue-worker-and-bounces). Asynchronous bounce
+handling (provider webhook or IMAP polling) is left for v2.
 
 - v2 double opt-in (schema already reserves it).
 - Segments / advanced filtering.
