@@ -62,7 +62,7 @@ model List {
   name        String
   description String?
   type        String   @default("private") // enum: public | private
-  optIn       String   @default("single") @map("opt_in") // enum: single | double (double reserved, PR-1)
+  optIn       String   @default("single") @map("opt_in") // enum: single | double (double reserved for v2)
   tags        String[] @default([])
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)

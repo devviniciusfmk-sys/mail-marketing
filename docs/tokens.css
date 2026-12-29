@@ -1,33 +1,33 @@
 /* Shared design tokens. */
 /**
- * Design Tokens — Email Marketing Dashboard
- * Anchor: Mailchimp (primary) · Listmonk OSS (counterpoint)
- * Confidence: observed (Mailchimp brand docs) | inferred (reconstructed)
+ * Design tokens for the mail-marketing admin dashboard.
+ * Neutral zinc palette with a dark primary action and a dark theme override
+ * at the end of the file.
  *
- * Layer A1-identity  — brand decides, required
- * Layer A1-structure — structural scale, required
- * Layer A2           — semantic aliases with sensible defaults
- * Layer B-slot       — component-level slots (aliasTo or independent)
- * Layer C-extensions — dashboard-specific extensions
+ * Layer A1-identity:  brand, action, link and surface colors
+ * Layer A1-structure: type, spacing and layout scale
+ * Layer A2:           radii, shadows and motion
+ * Layer B-slot:       component-level slots built on the layers above
+ * Layer C-extensions: dashboard-specific extensions (campaign status pairs)
  */
 
 /* ─── Google Fonts ─────────────────────────────────────────────────────────── */
 
 
-/* ─── A1-identity: Brand palette (observed / inferred) ─────────────────────── */
+/* ─── A1-identity: Brand palette ───────────────────────────────────────────── */
 :root {
   /* Brand */
-  --color-brand:           #18181B;   /* Mailchimp Freddie Yellow — observed   */
+  --color-brand:           #18181B;   /* Near-black zinc, brand and action      */
   --color-brand-fg:        #FFFFFF;   /* Text on primary                       */
-  --color-action:          #18181B;   /* Primary button — warm dark brown      */
+  --color-action:          #18181B;   /* Primary button background             */
   --color-action-hover:    #303036;
   --color-action-fg:       #FFFFFF;
-  --color-link:            #3F3F46;   /* Teal — links & secondary interactive  */
+  --color-link:            #3F3F46;   /* Links and secondary interactive (zinc) */
   --color-link-hover:      #18181B;
   --color-focus-ring:      #3F3F46;
 
   /* Backgrounds */
-  --color-bg:              #F5F5F5;   /* Warm off-white page bg                */
+  --color-bg:              #F5F5F5;   /* Light neutral page background         */
   --color-surface:         #FFFFFF;   /* Card / panel surface                  */
   --color-surface-raised:  #F5F5F5;   /* Sidebar, hover rows, secondary panels */
 
@@ -36,12 +36,12 @@
   --color-border-strong:   #D4D4D8;   /* Focus / active borders                */
 
   /* Text */
-  --color-text-primary:    #18181B;   /* All body text — warm dark brown       */
+  --color-text-primary:    #18181B;   /* All body text                         */
   --color-text-secondary:  #71717A;   /* Labels, metadata                      */
   --color-text-muted:      #767680;   /* Placeholders, disabled                */
   --color-text-inverse:    #FFFFFF;   /* Text on dark/colored surfaces         */
 
-  /* Semantic — Status */
+  /* Semantic: status */
   --color-success:         #009E73;
   --color-success-bg:      #E6F7F2;
   --color-success-fg:      #006B4E;
