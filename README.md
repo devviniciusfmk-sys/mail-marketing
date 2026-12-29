@@ -72,15 +72,17 @@ nothing leaves your machine. Its inbox is at `http://localhost:8025`.
 ### Everything in Docker
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.local.yml --profile dev up -d --build
+docker compose --profile dev up -d --build
 ```
 
-Set a strong `ADMIN_PASSWORD` (12 characters or more) and a `SESSION_SECRET` in
-`.env` first. This starts the app, worker, Postgres and MailHog. The override
-points the app and the worker at MailHog with host `mailhog` and port `1025`, and
-the seed saves those values into the SMTP settings. If you edit them by hand in
-**Settings → SMTP**, use host `mailhog`, not `localhost`: inside the compose
-network `localhost` is the container itself. The app is on port 3000.
+Set these in `.env` first:
+
+- A strong `ADMIN_PASSWORD` (12 characters or more) and a `SESSION_SECRET`.
+- `SMTP_HOST=mailhog`, `SMTP_PORT=1025`, `SMTP_SECURE=none`, and a `SMTP_FROM_EMAIL` such as `newsletter@example.test`. Leave `SMTP_USER` and `SMTP_PASS` empty.
+
+The `--profile dev` flag is what starts MailHog; without it only the app, worker and Postgres come up. The seed saves the SMTP values into **Settings → SMTP**. If you edit them by hand there, use host `mailhog`, not `localhost`: inside the compose network `localhost` is the container itself. The app is on port 3000.
+
+This uses only `docker-compose.yml`. Do not add `-f docker-compose.local.yml`: it publishes the MailHog ports again, so ports 1025 and 8025 are listed twice and MailHog does not start.
 
 ### App on your machine, MailHog in Docker
 
