@@ -19,8 +19,7 @@ export interface NavGroup {
 }
 
 /**
- * Hardcoded admin navigation. Routes are the top-level, navigable admin screens
- * from docs/CONTRACT-SUMMARY §6. Detail/editor routes (/contacts/[id],
+ * Top-level admin navigation. Detail/editor routes (/contacts/[id],
  * /lists/[id], /templates/[id]/edit, /campaigns/[id]/{edit,send,report}) are
  * reached contextually from their parent list screen, not the sidebar.
  */

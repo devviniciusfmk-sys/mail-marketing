@@ -1,6 +1,5 @@
 // Centralized env access with zod validation. Fails fast at runtime if required
-// vars are missing. Keys here are the contract (see docs/CONTRACT-SUMMARY.md and
-// .env.example); do not rename without updating both.
+// vars are missing. Keep these keys in sync with .env.example.
 import { z } from "zod";
 
 const schema = z.object({

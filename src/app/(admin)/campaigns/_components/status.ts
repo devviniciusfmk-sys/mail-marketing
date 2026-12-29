@@ -1,7 +1,6 @@
 // Client-safe mirror of the campaign status rules. The authoritative copy lives in
 // src/lib/campaigns.ts (server, imports prisma) and every mutating API route
 // re-validates there — this copy only drives which buttons a client screen offers.
-// Kept in sync with CONTRACT-SUMMARY §2.1 (LOCKED transitions).
 import type { CampaignStatus } from "@/lib/enums";
 
 const TRANSITIONS: Record<CampaignStatus, CampaignStatus[]> = {

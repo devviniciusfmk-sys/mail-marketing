@@ -77,7 +77,7 @@ npm run typecheck
 ## 9. Reporting security issues
 
 Please **do not** open a public issue for security vulnerabilities. Disclose them
-privately to the maintainers (see the security contact in the README). We will
+privately to the maintainers. We will
 respond as quickly as possible.
 
 ## 10. License of contributions

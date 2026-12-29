@@ -1,6 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // mail-marketing — Prisma schema (DATA CONTRACT, H1 GATE)
-// Implements docs/card-do-produto.md verbatim. See docs/CONTRACT-SUMMARY.md.
 //
 // LOCKED CONVENTIONS (per contract §0):
 //  - Every table has: id uuid PK default gen_random_uuid(); created_at/updated_at
