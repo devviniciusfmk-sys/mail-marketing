@@ -17,7 +17,7 @@ By participating you agree to abide by our [Code of Conduct](./CODE_OF_CONDUCT.m
 
 ## 3. Dev setup
 
-See the [Local development](./README.md#local-development-without-docker) section
+See the [Local development](./README.md#local-development) section
 of the README. In short:
 
 - Node **≥ 20**.
