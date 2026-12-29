@@ -1,5 +1,5 @@
--- mail-marketing: initial migration.
--- Enums are TEXT + CHECK constraints, not native PG enum types.
+-- mail-marketing — initial migration (H1 GATE data contract)
+-- Enums are TEXT + CHECK per contract §0 (not native PG enum types).
 -- gen_random_uuid() is built into PostgreSQL 13+ (postgres:16 image ships it).
 
 -- ─── users ───────────────────────────────────────────────────────────────────
