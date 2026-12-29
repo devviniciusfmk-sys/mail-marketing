@@ -30,7 +30,7 @@ It is not:
 
 - Contacts and lists, with CSV import.
 - Template editor and campaigns, with scheduling and sending to a list.
-- Unsubscribe link on every email, plus open and click tracking.
+- Unsubscribe link on campaign emails, with separate campaign settings for open and click tracking.
 - Send queue with a per-minute rate limit, retries and backoff.
 - Admin login (session cookie) for the panel and the API. Tracking and
   unsubscribe links work without a login and use the token in the link.
@@ -86,20 +86,31 @@ This uses only `docker-compose.yml`. Do not add `-f docker-compose.local.yml`: i
 
 ### App on your machine, MailHog in Docker
 
-Requires **Node ≥ 20** and your own PostgreSQL.
+Use Node.js 20 or later, Docker Compose for MailHog and a local PostgreSQL
+database that the app can write to. From the repository root:
 
 ```bash
-docker compose --profile dev up -d mailhog   # MailHog only
-npm install
-cp .env.example .env            # point DATABASE_URL at your local Postgres
-npm run migrate                 # apply migrations (prisma migrate deploy)
-npm run seed                    # create the first admin, the SMTP settings row and demo data
-npm run dev                     # http://localhost:3000
+cp .env.example .env
 ```
 
-In **Settings → SMTP**, set host `localhost` and port `1025`, with no
-authentication. This is correct here because the app runs on your machine and
-MailHog publishes port 1025 on it.
+Edit the copied `.env` before running the commands below:
+
+- Set `NODE_ENV=development` and `APP_URL=http://localhost:3000`.
+- Set `DATABASE_URL` to the connection string for your local database. The example uses the Docker hostname `db`.
+- Set `ADMIN_EMAIL` to your login email and choose an `ADMIN_PASSWORD` of at least 12 characters. Set `SESSION_SECRET` to a random value of at least 32 characters.
+- Set `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, `SMTP_SECURE=none` and `SMTP_FROM_EMAIL=newsletter@example.test`. Leave `SMTP_USER` and `SMTP_PASS` empty.
+
+```bash
+docker compose --profile dev up -d mailhog
+npm ci --include=dev
+npm run migrate
+npm run seed
+npm run dev
+```
+
+Open `http://localhost:3000` and sign in with the admin email and password.
+The seed saves the MailHog settings in **Settings → SMTP**. The worker also
+checks `SMTP_HOST` and `SMTP_FROM_EMAIL` in its environment at startup.
 
 > **Run the queue worker in a second terminal:**
 >
@@ -123,38 +134,54 @@ I also keep a separate acceptance stack that runs the production image (ports 31
 docker build -t mail-marketing:delivery .
 docker compose -p mail-marketing-qa -f docker-compose.qa.yml up -d
 node scripts/acceptance.mjs
+```
+
+The acceptance script checks authentication, CSV merge and invalid lists, SMTP
+delivery, tracking, redirect rejection and unsubscribe. Use the dedicated QA
+stack for the following queue check. Run it from the repository root with the
+development dependencies installed.
+
+**Known failure on the current version.** The queue check sets a limit of two
+attempts. After two SMTP `450` replies it expects the contact to be `enabled`.
+The worker records `bounced`, so the script exits with status 1 before it checks
+suppression, scheduling or rate limiting.
+
+```bash
 docker compose -p mail-marketing-qa -f docker-compose.qa.yml stop worker
 node --import tsx scripts/queue-acceptance.ts
+```
+
+After the check exits, restart the QA worker if you want to keep using the stack:
+
+```bash
 docker compose -p mail-marketing-qa -f docker-compose.qa.yml start worker
 ```
 
-`scripts/acceptance.mjs` checks authentication, CSV merge and invalid lists, SMTP
-delivery through the worker, tracking, redirect rejection and unsubscribe.
-`scripts/queue-acceptance.ts` covers concurrent claiming, hard bounce, transient
-retry, suppression after enqueue and a rate of one message per minute across
-several ticks. It needs the stack's worker stopped, and it restores the SMTP
-settings afterwards. Both scripts remove only their own database fixtures. The stack
-uses local test credentials and is not meant for production. Stop it with the same
-compose command and `down`.
+To shut down the QA stack, run `docker compose -p mail-marketing-qa -f docker-compose.qa.yml down`.
 
 ### Queue worker and bounces
 
 Run one queue worker per installation: its sliding 60-second rate window reads the
 SMTP setting saved in the UI. A restart resets this in-memory window.
 
-When a send fails, `src/lib/queue.ts` decides what happens to the send and to its
-contact:
+A contact marked `bounced` is skipped in later campaigns. The worker uses
+the mailer's recipient-rejection flag and the **text** of the error to decide
+whether to mark a contact. The text can describe a provider or connection
+problem even when the address is valid.
 
-- **Immediate bounce, no retry.** The send is marked `failed` and the contact
-  `bounced` when the error text contains a 5xx code, when the recipient is
-  rejected with enhanced status `5.1.x`, or when every recipient was rejected
-  (`EENVELOPE`). The 5xx check is on the error text, so any 5xx reply counts,
-  including an authentication failure such as `535`.
-- **Retries.** Any other error is retried up to `SEND_MAX_ATTEMPTS`. When they run
-  out, the send is `failed` and the contact is marked `bounced`, unless the last
-  error is a connection error (`ECONNREFUSED`, `ETIMEDOUT`, `ECONNRESET`,
-  `EHOSTUNREACH` or `ENETUNREACH`). In that case the contact stays enabled. A 4xx
-  reply that never clears (for example `450`) therefore ends in `bounced`.
+| SMTP outcome | What the worker does |
+| --- | --- |
+| Recipient rejected with a 5xx reply and enhanced status such as `5.1.1` | Fails the send and marks the contact `bounced` immediately. |
+| The message contains a standalone number from 500 to 599, or the word `ENVELOPE` | Same immediate bounce. A refusal at `127.0.0.1:587` matches on the port number alone. |
+| All recipients refused with `421` or `450`, without an immediate-bounce match | Retries up to `SEND_MAX_ATTEMPTS` total attempts (default 3). A persistent reply such as `450 Try later` then fails the send and marks the contact `bounced`. |
+
+For other failures the worker retries with backoff. At the attempt limit it
+fails the send. It preserves the contact's status only if the final message
+contains one of the words `ECONNREFUSED`, `ETIMEDOUT`, `ECONNRESET`,
+`EHOSTUNREACH` or `ENETUNREACH` and no immediate-bounce rule matched.
+For example, a refusal at `127.0.0.1:1599` with `ECONNREFUSED` leaves the
+contact enabled. A greeting timeout reported as `Greeting never received`
+marks it `bounced` after the last attempt.
 
 Asynchronous provider bounce webhooks are not implemented.
 
@@ -213,13 +240,15 @@ Use `SMTP_SECURE` = `starttls` for port 587, `ssl` for port 465, `none` for 25.
 
 A campaign creates one `campaign_sends` row per unique recipient that can receive
 it. The **worker** drains the queue at up to `SEND_RATE_PER_MINUTE`, sending through
-your SMTP provider. Failures retry with exponential backoff
+your SMTP provider. Retryable failures use exponential backoff
 (`SEND_RETRY_BACKOFF_SECONDS × 2^(attempt-1)`, so the first retry waits the base
 value) up to `SEND_MAX_ATTEMPTS`, after which the send is marked `failed`. See
 [Queue worker and bounces](#queue-worker-and-bounces) for what happens to the
-contact. Every email carries a tracking pixel, click-redirect
-links and an unsubscribe link. All of them are built from `APP_URL`, so it must be
-the externally reachable URL or those links break.
+contact. Each campaign message includes an unsubscribe URL. When open tracking
+is enabled, the HTML includes a tracking pixel. When click tracking is enabled,
+eligible HTTP(S) links in the HTML go through the click redirect. The unsubscribe
+URL stays direct. Set `APP_URL` to an address recipients can reach for these
+links and the pixel to work.
 
 ## Deployment notes
 
