@@ -8,23 +8,28 @@
 
 ## What it is / what it isn't
 
-**mail-marketing** is a self-hosted app for sending bulk email to lists you own —
-contacts, lists, templates, campaigns, scheduling, unsubscribe handling, and
-open/click tracking — all behind a mandatory admin login. Reference DNA:
-[Listmonk](https://listmonk.app) (structure) + Mailchimp (vocabulary).
+**mail-marketing** is a self-hosted app for sending bulk email to lists you own:
+contacts, lists, templates, campaigns, scheduling, unsubscribe handling and
+open/click tracking, all behind a mandatory admin login. I borrowed the structure
+from [Listmonk](https://listmonk.app) and the vocabulary from Mailchimp.
 
-- ✅ Self-hosted bulk email for **lists you own**.
-- ❌ **Not** a hosted SaaS.
-- ❌ **Not** an SMTP relay / MTA — **you bring the SMTP** (Gmail, Brevo, Mailgun,
-  Amazon SES, …). This app connects to your provider and sends through it.
+It is:
+
+- Self-hosted bulk email for lists you own.
+
+It is not:
+
+- A hosted SaaS.
+- An SMTP relay or MTA. You bring the SMTP (Gmail, Brevo, Mailgun, Amazon SES and
+  so on). The app connects to your provider and sends through it.
 
 ## Features
 
-- **Contacts & lists** with CSV import.
-- **Template editor** + **campaigns** with scheduling and send-to-a-list.
-- **Mandatory unsubscribe** + **open/click tracking**.
-- **Send queue** with per-minute rate limit + retry/backoff.
-- **Mandatory admin login** (session cookie).
+- Contacts and lists, with CSV import.
+- Template editor and campaigns, with scheduling and sending to a list.
+- Unsubscribe link on every email, plus open and click tracking.
+- Send queue with a per-minute rate limit, retries and backoff.
+- Admin login (session cookie) in front of everything.
 
 ## Screenshots
 
@@ -34,7 +39,7 @@ open/click tracking — all behind a mandatory admin login. Reference DNA:
 
 ## Quickstart (Docker)
 
-The golden path — copy-pasteable:
+The fastest way to run it:
 
 ```bash
 git clone https://github.com/devviniciusfmk-sys/mail-marketing && cd mail-marketing
@@ -43,14 +48,13 @@ docker compose up -d      # app + postgres + worker, runs migrations on boot
 # open http://localhost:3000 and log in with ADMIN_EMAIL / ADMIN_PASSWORD
 ```
 
-Database **migrations** and the **first-admin bootstrap** run automatically on
-first boot (see `docker/entrypoint.sh`). The Postgres service starts first and the
-app waits for its healthcheck before migrating.
+Database migrations and the first-admin bootstrap run on first boot (see
+`docker/entrypoint.sh`). Postgres starts first, and the app waits for its
+healthcheck before migrating.
 
-> **The `worker` service is mandatory.** `docker compose up` starts it automatically
-> alongside the app. If you omit it or it crashes, campaigns will enqueue
-> `campaign_sends` rows but **nothing drains them — no emails are ever sent** and
-> campaigns sit in `sending` state forever.
+> **The `worker` service is required.** `docker compose up` starts it with the app.
+> If you leave it out or it crashes, campaigns enqueue `campaign_sends` rows but
+> nothing drains them, so no email is sent and campaigns stay in `sending`.
 
 ## Local development (without Docker)
 
@@ -71,16 +75,16 @@ npm run seed                    # create first admin + SMTP settings row
 npm run dev                     # http://localhost:3000
 ```
 
-> **The queue worker is mandatory — run it in a second terminal:**
+> **Run the queue worker in a second terminal:**
 >
 > ```bash
-> npm run worker    # terminal 2 — must stay running alongside `npm run dev`
+> npm run worker    # terminal 2, keep it running next to `npm run dev`
 > ```
 >
-> The worker (`src/lib/queue.ts`) polls the database every 5 seconds and drains the
-> `campaign_sends` queue via your SMTP provider. **If you skip this step, campaigns
-> will enqueue rows but no emails are ever sent** — campaigns sit in `sending` state
-> forever with all sends stuck at `status=queued`.
+> The worker (`src/lib/queue.ts`) polls the database every 5 seconds and sends the
+> `campaign_sends` queue through your SMTP provider. Without it, campaigns enqueue
+> rows but no email goes out: they stay in `sending` with every send at
+> `status=queued`.
 
 To add a schema change during development: `npm run migrate:dev -- --name your_change`.
 
@@ -94,12 +98,12 @@ docker compose --profile dev up -d
 ```
 
 - Inbox UI: **http://localhost:8025**
-- In **Settings → SMTP**, set host `localhost` and port `1025` — no authentication required.
+- In **Settings → SMTP**, set host `localhost` and port `1025`. No authentication is needed.
 
-### Acceptance checks
+### Tests and acceptance checks
 
 Run `npm test`, `npm run typecheck` and `npm run lint` for regressions and static checks.
-For a separate production-image acceptance stack (ports 3100, 18025 and 55433):
+I also keep a separate acceptance stack that runs the production image (ports 3100, 18025 and 55433):
 
 ```bash
 docker build -t mail-marketing:delivery .
@@ -110,13 +114,14 @@ node --import tsx scripts/queue-acceptance.ts
 docker compose -p mail-marketing-qa -f docker-compose.qa.yml start worker
 ```
 
-The acceptance script checks authentication, CSV merge and invalid lists, SMTP
+`scripts/acceptance.mjs` checks authentication, CSV merge and invalid lists, SMTP
 delivery through the worker, tracking, redirect rejection and unsubscribe.
-The queue checks exercise concurrent claiming, hard bounce, transient retry,
-suppression after enqueue and a rate of one message per minute across multiple ticks.
-They require the QA worker stopped and restore its SMTP settings afterwards.
-Both scripts remove only their own database fixtures. The QA stack uses local test credentials;
-it is not a production deployment. Stop it with the same compose command and `down`.
+`scripts/queue-acceptance.ts` covers concurrent claiming, hard bounce, transient
+retry, suppression after enqueue and a rate of one message per minute across
+several ticks. It needs the stack's worker stopped, and it restores the SMTP
+settings afterwards. Both scripts remove only their own database fixtures. The stack
+uses local test credentials and is not meant for production. Stop it with the same
+compose command and `down`.
 
 Run one queue worker per installation: its sliding 60-second rate window reads the
 SMTP setting saved in the UI. A restart resets this in-memory window. Permanent
@@ -126,13 +131,13 @@ Asynchronous provider bounce webhooks are not implemented.
 
 ## Configuration (env vars)
 
-Mirrors [`.env.example`](./.env.example). See [SMTP setup](#smtp-setup) for
+These match [`.env.example`](./.env.example). See [SMTP setup](#smtp-setup) for
 provider values.
 
 | Var | Purpose |
 | --- | --- |
 | `NODE_ENV` | `production` / `development`. |
-| `APP_URL` | Public base URL (no trailing slash). Used to build tracking + unsubscribe links — must be the real reachable URL. |
+| `APP_URL` | Public base URL, no trailing slash. It builds the tracking and unsubscribe links, so it must be the URL people can actually reach. |
 | `PORT` | Port the app listens on (default `3000`). |
 | `DATABASE_URL` | Postgres connection string. |
 | `SESSION_SECRET` | Secret signing session cookies (≥ 32 chars). `openssl rand -hex 32`. |
@@ -169,18 +174,18 @@ Use `SMTP_SECURE` = `starttls` for port 587, `ssl` for port 465, `none` for 25.
 ### Amazon SES
 - Host/port: `email-smtp.<region>.amazonaws.com:587` (STARTTLS) or `:465` (SSL).
 - Use **SES SMTP credentials** (distinct from your AWS access keys).
-- New accounts start in **sandbox mode** (verified identities only) — request
-  production access to send to arbitrary recipients.
+- New accounts start in **sandbox mode** (verified identities only). Request
+  production access to send to anyone else.
 
 ## How sending works
 
-Campaigns materialize one `campaign_sends` row per unique sendable recipient. A
-background **worker** drains the queue at up to `SEND_RATE_PER_MINUTE`, sending via
+A campaign creates one `campaign_sends` row per unique recipient that can receive
+it. The **worker** drains the queue at up to `SEND_RATE_PER_MINUTE`, sending through
 your SMTP provider. Failures retry with exponential backoff
 (`SEND_RETRY_BACKOFF_SECONDS × 2^attempt`) up to `SEND_MAX_ATTEMPTS`, after which
 the send is marked `failed`. Every email carries a tracking pixel, click-redirect
-links, and an unsubscribe link — all built from `APP_URL`, so it **must** be the
-externally reachable URL or those links will break.
+links and an unsubscribe link. All of them are built from `APP_URL`, so it must be
+the externally reachable URL or those links break.
 
 ## Deployment notes
 
@@ -191,20 +196,28 @@ externally reachable URL or those links will break.
 
 ## Roadmap
 
-**Bounce handling — v1 vs v2:** In v1 bounce handling is send-time only — a contact
-is marked `bounced` on a permanent SMTP error (5.x.x enhanced status) or when all
-retries are exhausted. Asynchronous bounce handling (provider webhook / IMAP mailbox
-polling) is deferred to v2.
+**Bounces:** in v1 they are handled at send time only. A contact is marked `bounced`
+on a permanent SMTP error (5.x.x enhanced status) or when all retries are
+exhausted. Asynchronous bounce handling (provider webhook or IMAP polling) is left
+for v2.
 
 - v2 double opt-in (schema already reserves it).
 - Segments / advanced filtering.
 - Async bounce handling: provider webhook / IMAP mailbox polling (v2).
 - Multi-user roles (`role` column reserved).
 
+## How I built it
+
+Built with an AI agent workflow I designed and supervised: I wrote the spec,
+reviewed every change and made the architecture decisions. Agents wrote the code
+and tests on separate branches, and a different agent ran the tests from a clean
+clone and reviewed each change before it could reach `main`.
+
 ## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md).
+See [CONTRIBUTING.md](./CONTRIBUTING.md). For anything else, write to
+vinicius@ambern.dev.
 
 ## License
 
-MIT © contributors — see [LICENSE](./LICENSE).
+MIT, see [LICENSE](./LICENSE).
