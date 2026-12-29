@@ -38,7 +38,7 @@ of the README. In short:
 - `src/lib/**` — `db` (Prisma client), `auth` (sessions), `mailer` (nodemailer),
   `queue` (send worker), `env`, `enums`.
 - `prisma/` — `schema.prisma` (the data contract) + `migrations/`.
-- `docs/` — the locked product/data contract and design tokens.
+- `docs/` — design tokens and screenshots.
 
 ## 5. Branching & commits
 
@@ -65,7 +65,7 @@ npm run typecheck
   ```
 - `prisma/schema.prisma` and `package.json` are owned by the schema maintainer;
   coordinate before changing either. Enum values are TEXT + CHECK constraints —
-  see `docs/CONTRACT-SUMMARY.md`.
+  see `prisma/schema.prisma`.
 
 ## 8. Pull-request checklist
 
