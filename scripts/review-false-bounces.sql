@@ -20,4 +20,5 @@ WHERE c.status = 'bounced'
     WHERE prior.contact_id = c.id
       AND prior.last_error ~ '(^|[^0-9])[0-9]{3}[ -]5\.1\.(10|1|2|3|6)([^0-9]|$)'
   )
-  AND (s.last_error IS NULL OR s.last_error !~ '(^|[^0-9.])5\.1\.[0-9]+');
+  -- Keep other 5.1.x statuses out of this list, except sender errors 5.1.7 and 5.1.8.
+  AND (s.last_error IS NULL OR s.last_error !~ '(^|[^0-9.])5\.1\.(?![78]([^0-9]|$))[0-9]+');
