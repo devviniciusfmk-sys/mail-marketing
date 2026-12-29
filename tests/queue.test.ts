@@ -412,9 +412,10 @@ test("ECONNREFUSED on port 587 does not bounce", async () => {
   assert.match(result.lastError ?? "", /:587/);
 });
 
-// Account or sender refusal pauses on any command, restores the attempt, and
-// keeps the SMTP text. A refusal tied to one recipient fails only that send.
-test("554 SendAsDeniedException pauses the account and does not spend an attempt", async () => {
+// A recognized sender refusal pauses the campaign, restores the attempt, and
+// keeps the SMTP text. A recognized recipient-policy refusal fails only that
+// send. An unknown address can still bounce.
+test("554 SendAsDeniedException pauses the campaign and does not spend an attempt", async () => {
   const result = await deliver(
     { data: "554 5.2.252 SendAsDeniedException.MapiExceptionSendAsDenied" },
     { finalize: true },
@@ -427,7 +428,7 @@ test("554 SendAsDeniedException pauses the account and does not spend an attempt
   assert.match(result.lastError ?? "", /SendAsDeniedException\.MapiExceptionSendAsDenied/);
 });
 
-test("550 Sender verification failed pauses the account and does not spend an attempt", async () => {
+test("550 Sender verification failed pauses the campaign and does not spend an attempt", async () => {
   const result = await deliver({ rcpt: "550 Sender verification failed" }, { finalize: true });
   assert.equal(result.campaign, "paused");
   assert.equal(result.send, "queued");
@@ -449,7 +450,7 @@ test("553 5.7.1 sender is not allowed from this account pauses", async () => {
   assert.match(result.lastError ?? "", /not allowed to send from this account/);
 });
 
-test("554 sender address rejected at the end of DATA pauses the account", async () => {
+test("554 sender address rejected at the end of DATA pauses the campaign", async () => {
   const result = await deliver(
     { data: "554 5.7.1 <news@example.test>: Sender address rejected: not owned by user" },
     { finalize: true },
@@ -461,7 +462,7 @@ test("554 sender address rejected at the end of DATA pauses the account", async 
   assert.match(result.lastError ?? "", /Sender address rejected/);
 });
 
-test("550 Sender denied at the end of DATA pauses the account", async () => {
+test("550 Sender denied at the end of DATA pauses the campaign", async () => {
   const result = await deliver(
     { data: "550 5.7.1 Sender denied" },
     { finalize: true },

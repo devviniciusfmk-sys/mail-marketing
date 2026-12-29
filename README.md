@@ -132,14 +132,18 @@ an unverified sender (`Email address is not verified` when the listed address is
 this recipient, `sender you used is not valid`, `does not match a verified Sender Identity`).
 The send stays queued, its attempt count returns to the value from before that try, and the
 SMTP text is stored on that row in `campaign_sends.last_error`. The worker does not try the
-other contacts while the campaign is paused. A refusal tied to one recipient does not pause
-and does not bounce: that send fails and the campaign continues. That includes
-`Sender not allowed to send to this recipient`, `Sender not allowed by recipient policy`,
-`Sender blocked by this recipient`, `Sender blocked by recipient` and
-`Sender rejected by recipient's personal block list`. A `5.7.1` that rejects the message,
-such as spam, fails only that send and leaves the contact enabled. The status code alone
-does not decide.
-Exhausted transient retries do not bounce a valid contact.
+other contacts while the campaign is paused. The campaign pauses only for the recognized
+authentication and sender failures listed above, not for every permanent error. A recognized
+recipient-policy refusal does not pause and does not bounce: that send fails and the campaign
+continues. That includes `Sender not allowed to send to this recipient`,
+`Sender not allowed by recipient policy`, `Sender blocked by this recipient`,
+`Sender blocked by recipient` and `Sender rejected by recipient's personal block list`.
+An unknown address is also one recipient: a permanent `RCPT TO` of `5.1.1`, `5.1.2`,
+`5.1.3`, `5.1.6` or `5.1.10` can mark that contact bounced. Any other `5xx` ends that send
+immediately and leaves the contact enabled. A `5.7.1` that rejects the message, such as
+spam, is one of those. The status code alone does not decide. Only a failure that allows
+another try waits `SEND_RETRY_BACKOFF_SECONDS × 2^(attempt-1)`. The first wait is the base.
+An exhausted `450` fails the send and does not bounce the contact.
 Asynchronous provider bounce webhooks are not implemented.
 
 ## Configuration (env vars)
@@ -194,11 +198,13 @@ Use `SMTP_SECURE` = `starttls` for port 587, `ssl` for port 465, `none` for 25.
 
 Campaigns materialize one `campaign_sends` row per unique sendable recipient. A
 background **worker** drains the queue at up to `SEND_RATE_PER_MINUTE`, sending via
-your SMTP provider. Failures retry with exponential backoff
-(`SEND_RETRY_BACKOFF_SECONDS × 2^attempt`) up to `SEND_MAX_ATTEMPTS`, after which
-the send is marked `failed`. When the provider rejects the sender or the login,
-the campaign pauses instead: no attempt is spent, and the reason is
-`campaign_sends.last_error`. Every email carries a tracking pixel, click-redirect
+your SMTP provider. Only a failure that allows another try waits
+`SEND_RETRY_BACKOFF_SECONDS × 2^(attempt-1)`. The first wait is the base. After
+`SEND_MAX_ATTEMPTS` the send is marked `failed`. An exhausted `450` does not bounce
+the contact. The campaign pauses only for a recognized authentication or sender
+failure: the send returns to the queue with its previous attempt count, and the SMTP
+text is stored in `campaign_sends.last_error`. Any other permanent `5xx` ends that
+send immediately. Every email carries a tracking pixel, click-redirect
 links, and an unsubscribe link — all built from `APP_URL`, so it **must** be the
 externally reachable URL or those links will break.
 
@@ -211,10 +217,11 @@ externally reachable URL or those links will break.
 
 ## Roadmap
 
-**Bounce handling — v1 vs v2:** In v1 bounce handling is send-time only — a contact
-is marked `bounced` on a permanent SMTP error (5.x.x enhanced status) or when all
-retries are exhausted. Asynchronous bounce handling (provider webhook / IMAP mailbox
-polling) is deferred to v2.
+**Bounce handling — v1 vs v2:** In v1 a contact is marked `bounced` only by the rule
+above: a permanent `RCPT TO` whose enhanced status, immediately after the reply code,
+is `5.1.1`, `5.1.2`, `5.1.3`, `5.1.6` or `5.1.10`. An exhausted `450` fails that send
+and leaves the contact enabled. Asynchronous bounce handling (provider webhook / IMAP
+mailbox polling) is deferred to v2.
 
 - v2 double opt-in (schema already reserves it).
 - Segments / advanced filtering.
