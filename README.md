@@ -121,13 +121,15 @@ it is not a production deployment. Stop it with the same compose command and `do
 Run one queue worker per installation: its sliding 60-second rate window reads the
 SMTP setting saved in the UI. A restart resets this in-memory window. A permanent
 recipient-address rejection (`5.1.1`, `5.1.2`, `5.1.3`, `5.1.6` or `5.1.10` on `RCPT TO`)
-marks that contact bounced. A wrong password, a `5xx` on `MAIL FROM`, sender status
-`5.1.7` or `5.1.8`, or an explicit sender refusal on `RCPT TO` (for example
-`550 5.7.1 Sender rejected`) pauses the campaign. The send stays queued, its attempt
-count returns to the value from before that try, and the SMTP text is stored on that
-row in `campaign_sends.last_error`. The worker does not try the other contacts while
-the campaign is paused. A `5.7.1` that rejects the message, such as spam, fails only
-that send and leaves the contact enabled. The status code alone does not decide.
+marks that contact bounced. A wrong password, a saved username with an empty password,
+a `5xx` on `MAIL FROM`, sender status `5.1.7` or `5.1.8`, or a refusal of the sender
+pauses the campaign. That refusal may arrive on `RCPT TO` (`550 Sender verify failed`,
+`550 5.7.1 Sender not allowed`, `550 5.7.1 Sender rejected`) or at the end of `DATA`
+(`SendAsDenied`, `not allowed to send as`, `permissions to send as`). The send stays
+queued, its attempt count returns to the value from before that try, and the SMTP text
+is stored on that row in `campaign_sends.last_error`. The worker does not try the other
+contacts while the campaign is paused. A `5.7.1` that rejects the message, such as spam,
+fails only that send and leaves the contact enabled. The status code alone does not decide.
 Exhausted transient retries do not bounce a valid contact.
 Asynchronous provider bounce webhooks are not implemented.
 

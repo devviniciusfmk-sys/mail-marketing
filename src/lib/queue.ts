@@ -109,6 +109,15 @@ const SENDER_IS_REFUSED = new RegExp(
   "i",
 );
 const REFUSED_SENDER = new RegExp("\\b" + SENDER_REFUSAL_WORD + "\\s+senders?\\b", "i");
+// These name the account, including on DATA. A recipient block that only
+// mentions the sender inside another clause stays on the clause rule above.
+const ACCOUNT_SENDER_REFUSAL = [
+  /\bsenders?\b(?:'s)?(?:\s+(?:e-?mail|mailbox|address|domain|mail))?\s+verify\s+failed\b/i,
+  /\bsenders?\b(?:'s)?(?:\s+(?:e-?mail|mailbox|address|domain|mail))?\s+not\s+allowed\b/i,
+  /\bSendAsDenied\b/,
+  /\bnot\s+allowed\s+to\s+send\s+as\b/i,
+  /\bpermissions?\s+to\s+send\s+as\b/i,
+];
 
 function withoutMailboxAddresses(response: string): string {
   return response.replace(/<?[^\s<>@]+@[^\s<>]+>?/g, " ");
@@ -119,18 +128,31 @@ function explicitSenderRefusal(response: string | undefined): boolean {
   return clauses.some((clause) => SENDER_IS_REFUSED.test(clause) || REFUSED_SENDER.test(clause));
 }
 
+function accountSenderRefusal(response: string | undefined): boolean {
+  const text = withoutMailboxAddresses(response ?? "");
+  return ACCOUNT_SENDER_REFUSAL.some((pattern) => pattern.test(text));
+}
+
+// Nodemailer refuses AUTH locally when the saved user has no password.
+function missingCredentials(result: { error?: string; command?: string }): boolean {
+  return result.command === "API" &&
+    /^Missing credentials for "[A-Z][A-Z0-9-]*"$/.test(result.error ?? "");
+}
+
 // A wrong password or a rejected sender is the account, not one contact.
 function pausesTheCampaign(result: {
-  responseCode?: number; command?: string; response?: string;
+  responseCode?: number; command?: string; response?: string; error?: string;
 }): boolean {
   const code = result.responseCode;
   const command = result.command ?? "";
   const permanent = code != null && code >= 500 && code < 600;
+  if (missingCredentials(result)) return true;
   if (code != null && AUTH_REPLY_CODES.has(code)) return true;
   if (command.startsWith("AUTH") && permanent) return true;
   const status = enhancedStatus(result.response);
   if (status != null && SENDER_STATUS.has(status)) return true;
   if (command.startsWith("MAIL FROM") && permanent) return true;
+  if (permanent && accountSenderRefusal(result.response)) return true;
   if (command.startsWith("RCPT") && permanent && explicitSenderRefusal(result.response)) return true;
   return false;
 }

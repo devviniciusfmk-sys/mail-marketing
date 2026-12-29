@@ -153,7 +153,10 @@ type Outcome = {
 
 async function deliver(
   replies: Replies,
-  options: { port?: number; security?: string; refuse?: boolean; attempts?: number; finalize?: boolean } = {},
+  options: {
+    port?: number; security?: string; refuse?: boolean; attempts?: number;
+    finalize?: boolean; blankPassword?: boolean;
+  } = {},
 ): Promise<Outcome> {
   const { drainOnce } = await import("../src/lib/queue");
   const { getTransport } = await import("../src/lib/mailer");
@@ -171,8 +174,8 @@ async function deliver(
     security: options.security ?? "none",
     fromEmail: "sender@example.test",
     fromName: null,
-    username: replies.auth ? "user" : null,
-    password: replies.auth ? "wrong-secret" : null,
+    username: options.blankPassword || replies.auth ? "smtp-user" : null,
+    password: options.blankPassword ? "" : replies.auth ? "wrong-secret" : null,
     maxConnections: 1,
     ratePerMinute: 60,
     isActive: true,
@@ -345,6 +348,59 @@ test("invalid certificate does not bounce and is not read as a 5xx reply", async
   assert.equal(result.contact, "enabled");
   assert.equal(result.campaign, "sending");
   assert.notEqual(result.send, "sent");
+});
+
+test("550 Sender verify failed pauses and does not spend an attempt", async () => {
+  const result = await deliver({ rcpt: "550 Sender verify failed" }, { finalize: true });
+  assert.equal(result.campaign, "paused");
+  assert.equal(result.send, "queued");
+  assert.equal(result.attempts, 0);
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.failCount, 0);
+  assert.match(result.lastError ?? "", /Sender verify failed/);
+});
+
+test("550 5.7.1 Sender not allowed pauses and does not spend an attempt", async () => {
+  const result = await deliver({ rcpt: "550 5.7.1 Sender not allowed" }, { finalize: true });
+  assert.equal(result.campaign, "paused");
+  assert.equal(result.send, "queued");
+  assert.equal(result.attempts, 0);
+  assert.equal(result.contact, "enabled");
+  assert.match(result.lastError ?? "", /Sender not allowed/);
+});
+
+test("554 SendAsDenied at the end of DATA pauses and does not spend an attempt", async () => {
+  const result = await deliver(
+    { data: "554 5.2.252 SendAsDenied; mailbox is not allowed to send as other@example.test" },
+    { finalize: true },
+  );
+  assert.equal(result.campaign, "paused");
+  assert.equal(result.send, "queued");
+  assert.equal(result.attempts, 0);
+  assert.equal(result.contact, "enabled");
+  assert.match(result.lastError ?? "", /SendAsDenied/);
+});
+
+test("550 5.7.60 send-as permission at the end of DATA pauses", async () => {
+  const result = await deliver(
+    { data: "550 5.7.60 Client does not have permissions to send as this sender" },
+    { finalize: true },
+  );
+  assert.equal(result.campaign, "paused");
+  assert.equal(result.send, "queued");
+  assert.equal(result.attempts, 0);
+  assert.equal(result.contact, "enabled");
+  assert.match(result.lastError ?? "", /permissions to send as this sender/);
+});
+
+test("a saved username with an empty password pauses and does not spend an attempt", async () => {
+  const result = await deliver({}, { blankPassword: true, finalize: true });
+  assert.equal(result.campaign, "paused");
+  assert.equal(result.send, "queued");
+  assert.equal(result.attempts, 0);
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.failCount, 0);
+  assert.match(result.lastError ?? "", /Missing credentials for "PLAIN"/);
 });
 
 test("ECONNREFUSED on port 587 does not bounce", async () => {
