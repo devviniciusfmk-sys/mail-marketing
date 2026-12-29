@@ -89,18 +89,34 @@ export async function materializeCampaignSends(campaignId: string): Promise<Mate
   return { campaignId, queued, skipped, total: queued + skipped };
 }
 
-function isPermanentSmtpFailure(error: string, hardBounce: boolean | undefined): boolean {
-  if (hardBounce) return true;
-  if (/\b5\d\d\b/.test(error)) return true; // 5xx SMTP permanent rejection
-  if (/\bENVELOPE\b/i.test(error)) return true; // nodemailer EENVELOPE (all recipients rejected)
+const AUTH_REPLY_CODES = new Set([530, 534, 535, 538]);
+const SENDER_STATUS = new Set(["5.1.7", "5.1.8"]);
+
+function enhancedStatus(response: string | undefined): string | undefined {
+  return /^\d{3}[ -](\d\.\d{1,3}\.\d{1,3})\b/.exec(response ?? "")?.[1];
+}
+
+// A wrong password or a rejected sender is the account, not one contact.
+function pausesTheCampaign(result: {
+  responseCode?: number; command?: string; response?: string;
+}): boolean {
+  const code = result.responseCode;
+  const command = result.command ?? "";
+  if (code != null && AUTH_REPLY_CODES.has(code)) return true;
+  if (command.startsWith("AUTH") && code != null && code >= 500 && code < 600) return true;
+  const status = enhancedStatus(result.response);
+  if (status != null && SENDER_STATUS.has(status)) return true;
+  if (command.startsWith("MAIL FROM") && code != null && code >= 500 && code < 600) return true;
   return false;
 }
 
-function isTransientConnectionError(error: string): boolean {
-  return /\b(ECONNREFUSED|ETIMEDOUT|ECONNRESET|EHOSTUNREACH|ENETUNREACH)\b/.test(error);
+// Retry or stop from the numeric reply code. The error text is not a code:
+// "ECONNREFUSED 127.0.0.1:587" contains 587 and is not a 5xx rejection.
+function replyStopsRetry(responseCode: number | undefined): boolean {
+  return responseCode != null && responseCode >= 500 && responseCode < 600;
 }
 
-async function processSend(sendId: string): Promise<"sent" | "retry" | "failed" | "skipped"> {
+async function processSend(sendId: string): Promise<"sent" | "retry" | "failed" | "skipped" | "paused"> {
   const send = await prisma.campaignSend.findUnique({
     where: { id: sendId },
     include: { campaign: { include: { template: true } }, contact: true },
@@ -166,15 +182,32 @@ async function processSend(sendId: string): Promise<"sent" | "retry" | "failed" 
     return "sent";
   }
 
+  // A bad login or a rejected sender stops the campaign. The contact keeps
+  // every attempt, and the SMTP text is the reason shown on the send.
+  if (pausesTheCampaign(result)) {
+    await prisma.$transaction([
+      prisma.campaign.update({
+        where: { id: campaign.id },
+        data: { status: "paused" },
+      }),
+      prisma.campaignSend.update({
+        where: { id: send.id },
+        data: {
+          status: "queued",
+          attempts: send.attempts,
+          lastError: result.error,
+          nextAttemptAt: new Date(),
+        },
+      }),
+    ]);
+    return "paused";
+  }
+
   // Failure: retry with exponential backoff or terminal fail.
   const attempts = send.attempts + 1;
-  const permanent = isPermanentSmtpFailure(result.error, result.hardBounce);
-  const terminal = permanent || attempts >= send.maxAttempts;
+  const terminal = replyStopsRetry(result.responseCode) || attempts >= send.maxAttempts;
   if (terminal) {
-    // Bounce for permanent SMTP rejections or exhausted retries on non-transient errors.
-    // Transient connection failures (ECONNREFUSED, ETIMEDOUT) that exhaust retries fail
-    // the send but leave the contact enabled — the address was never definitively rejected.
-    const shouldBounce = permanent || !isTransientConnectionError(result.error);
+    // Only a definitive recipient rejection suppresses the contact.
     await prisma.$transaction([
       prisma.campaignSend.update({
         where: { id: send.id },
@@ -184,7 +217,7 @@ async function processSend(sendId: string): Promise<"sent" | "retry" | "failed" 
         where: { id: campaign.id },
         data: { failCount: { increment: 1 } },
       }),
-      ...(shouldBounce ? [prisma.contact.update({
+      ...(result.hardBounce === true ? [prisma.contact.update({
         where: { id: contact.id }, data: { status: "bounced" },
       })] : []),
     ]);
@@ -264,6 +297,7 @@ export async function drainOnce(limit = Number(env.SEND_RATE_PER_MINUTE) || 60):
     if (outcome === "sent") res.sent++;
     else if (outcome === "retry") res.retried++;
     else if (outcome === "failed") res.failed++;
+    else if (outcome === "paused") break;
   }
 
   await finalizeCompletedCampaigns();

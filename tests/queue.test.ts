@@ -1,0 +1,262 @@
+// Queue decisions for common SMTP failures. A local fake server speaks SMTP.
+// The database is an in-memory stand-in, so nothing is sent to a real mailbox.
+import test from "node:test";
+import assert from "node:assert/strict";
+import net from "node:net";
+
+Object.assign(process.env, {
+  NODE_ENV: "test",
+  DATABASE_URL: "postgresql://unused:unused@localhost/unused",
+  SESSION_SECRET: "test-only-session-secret-at-least-32-chars",
+  SMTP_HOST: "localhost",
+  SMTP_FROM_EMAIL: "sender@example.test",
+});
+
+type SendState = {
+  id: string;
+  status: string;
+  attempts: number;
+  maxAttempts: number;
+  lastError: string | null;
+  nextAttemptAt: Date;
+};
+
+const state = {
+  contactStatus: "enabled",
+  campaignStatus: "sending",
+  send: {
+    id: "send", status: "queued", attempts: 0, maxAttempts: 2,
+    lastError: null, nextAttemptAt: new Date(0),
+  } as SendState,
+  smtp: {} as Record<string, unknown>,
+};
+
+const campaign = {
+  id: "campaign", subject: "Hello", bodyHtml: "<p>Test</p>", bodyText: null, template: null,
+  contentType: "html", trackOpens: false, trackClicks: false, fromName: null, fromEmail: null,
+};
+
+function applySend(data: Record<string, unknown>) {
+  if (data.attempts && typeof data.attempts === "object" && "increment" in data.attempts) {
+    state.send.attempts += Number((data.attempts as { increment: number }).increment);
+  } else if (typeof data.attempts === "number") {
+    state.send.attempts = data.attempts;
+  }
+  for (const [key, value] of Object.entries(data)) {
+    if (key === "attempts") continue;
+    if (value && typeof value === "object" && "increment" in value) continue;
+    (state.send as unknown as Record<string, unknown>)[key] = value;
+  }
+}
+
+(globalThis as unknown as { prisma: unknown }).prisma = {
+  campaignSend: {
+    findMany: async () => (
+      state.campaignStatus === "sending" && state.send.status === "queued" ? [{ id: state.send.id }] : []
+    ),
+    findUnique: async () => ({
+      ...state.send,
+      email: "user@example.test",
+      sendToken: "token",
+      campaign: { ...campaign, status: state.campaignStatus },
+      contact: {
+        id: "contact", name: "User", email: "user@example.test",
+        status: state.contactStatus, unsubscribeToken: "unsubscribe",
+      },
+    }),
+    updateMany: async (args: { data: Record<string, unknown> }) => {
+      if (state.send.status !== "queued" || state.campaignStatus !== "sending") return { count: 0 };
+      applySend(args.data);
+      return { count: 1 };
+    },
+    update: async (args: { data: Record<string, unknown> }) => applySend(args.data),
+    count: async () => (["queued", "sending"].includes(state.send.status) ? 1 : 0),
+  },
+  campaign: {
+    findMany: async () => [],
+    update: async (args: { data: { status?: string } }) => {
+      if (args.data.status) state.campaignStatus = args.data.status;
+    },
+  },
+  contact: {
+    update: async (args: { data: { status: string } }) => { state.contactStatus = args.data.status; },
+  },
+  listMember: { count: async () => 1 },
+  smtpSetting: { findFirst: async () => state.smtp },
+  $transaction: async (operations: Promise<unknown>[]) => Promise.all(operations),
+};
+
+type Replies = { auth?: string; rcpt?: string; data?: string };
+
+async function fakeSmtp(replies: Replies) {
+  const sockets = new Set<net.Socket>();
+  const server = net.createServer((socket) => {
+    sockets.add(socket);
+    socket.on("error", () => {});
+    socket.write("220 localhost fake SMTP\r\n");
+    let buffer = "";
+    let inData = false;
+    socket.on("data", (chunk) => {
+      buffer += chunk.toString();
+      let end;
+      while ((end = buffer.indexOf("\r\n")) >= 0) {
+        const line = buffer.slice(0, end);
+        buffer = buffer.slice(end + 2);
+        if (inData) {
+          if (line === ".") {
+            inData = false;
+            socket.write(`${replies.data ?? "250 2.0.0 accepted"}\r\n`);
+          }
+        } else if (/^(EHLO|HELO)/.test(line)) socket.write("250-localhost\r\n250 AUTH PLAIN\r\n");
+        else if (/^AUTH/.test(line)) socket.write(`${replies.auth ?? "235 2.7.0 OK"}\r\n`);
+        else if (/^RCPT TO/.test(line) && replies.rcpt) socket.write(`${replies.rcpt}\r\n`);
+        else if (line === "DATA") {
+          inData = true;
+          socket.write("354 End with dot\r\n");
+        } else if (line === "QUIT") socket.end("221 Bye\r\n");
+        else socket.write("250 OK\r\n");
+      }
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return {
+    port: (server.address() as net.AddressInfo).port,
+    close: () => new Promise<void>((resolve) => {
+      for (const socket of sockets) socket.destroy();
+      server.close(() => resolve());
+    }),
+  };
+}
+
+type Outcome = {
+  send: string;
+  attempts: number;
+  contact: string;
+  campaign: string;
+  lastError: string | null;
+};
+
+async function deliver(replies: Replies, options: { port?: number; security?: string; refuse?: boolean } = {}): Promise<Outcome> {
+  const { drainOnce } = await import("../src/lib/queue");
+  const { getTransport } = await import("../src/lib/mailer");
+  const smtp = options.refuse ? null : await fakeSmtp(replies);
+  state.contactStatus = "enabled";
+  state.campaignStatus = "sending";
+  Object.assign(state.send, { status: "queued", attempts: 0, lastError: null, nextAttemptAt: new Date(0) });
+  state.smtp = {
+    host: "127.0.0.1",
+    port: options.port ?? smtp?.port,
+    security: options.security ?? "none",
+    fromEmail: "sender@example.test",
+    fromName: null,
+    username: replies.auth ? "user" : null,
+    password: replies.auth ? "wrong-secret" : null,
+    maxConnections: 1,
+    ratePerMinute: 60,
+    isActive: true,
+  };
+  try {
+    for (let i = 0; i < 4 && state.send.status === "queued" && state.campaignStatus === "sending"; i++) {
+      await drainOnce(1);
+    }
+  } finally {
+    await getTransport().then(({ transport }) => transport.close()).catch(() => {});
+    if (smtp) await smtp.close();
+  }
+  return {
+    send: state.send.status,
+    attempts: state.send.attempts,
+    contact: state.contactStatus,
+    campaign: state.campaignStatus,
+    lastError: state.send.lastError,
+  };
+}
+
+test("556 5.1.10 null MX bounces the contact", async () => {
+  const result = await deliver({ rcpt: "556 5.1.10 Recipient address has null MX" });
+  assert.equal(result.contact, "bounced");
+  assert.equal(result.send, "failed");
+});
+
+test("a quoted 5.1.1 inside a 5.7.1 policy reply does not bounce", async () => {
+  const result = await deliver({ rcpt: "550 5.7.1 Sender not authorized (earlier status 5.1.1)" });
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.send, "failed");
+  assert.equal(result.campaign, "sending");
+});
+
+test("550 5.1.1 at RCPT TO bounces the contact", async () => {
+  const result = await deliver({ rcpt: "550 5.1.1 User unknown" });
+  assert.equal(result.contact, "bounced");
+  assert.equal(result.send, "failed");
+  assert.equal(result.campaign, "sending");
+});
+
+test("535 wrong password pauses the campaign and does not spend an attempt", async () => {
+  const result = await deliver({ auth: "535 5.7.8 Authentication credentials invalid" });
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.campaign, "paused");
+  assert.equal(result.attempts, 0);
+  assert.match(result.lastError ?? "", /535/);
+});
+
+test("550 5.1.8 rejected sender pauses and does not bounce", async () => {
+  const result = await deliver({ rcpt: "550 5.1.8 Bad sender's system address" });
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.campaign, "paused");
+  assert.equal(result.attempts, 0);
+  assert.match(result.lastError ?? "", /5\.1\.8/);
+});
+
+test("553 5.1.7 rejected sender pauses and does not bounce", async () => {
+  const result = await deliver({ rcpt: "553 5.1.7 Bad sender's mailbox address syntax" });
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.campaign, "paused");
+  assert.equal(result.attempts, 0);
+});
+
+test("550 5.7.1 spam fails the send and keeps the contact", async () => {
+  const result = await deliver({ rcpt: "550 5.7.1 Message rejected as spam" });
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.send, "failed");
+  assert.equal(result.campaign, "sending");
+  assert.equal(result.attempts, 1);
+});
+
+test("552 5.3.4 large message fails the send and keeps the contact", async () => {
+  const result = await deliver({ data: "552 5.3.4 Message size exceeds fixed limit" });
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.send, "failed");
+  assert.equal(result.campaign, "sending");
+});
+
+test("450 mailbox busy retries and never bounces", async () => {
+  const result = await deliver({ rcpt: "450 4.2.0 Mailbox temporarily unavailable" });
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.send, "failed");
+  assert.equal(result.attempts, 2);
+  assert.equal(result.campaign, "sending");
+});
+
+test("421 service not available retries and never bounces", async () => {
+  const result = await deliver({ rcpt: "421 4.4.2 Temporary server error" });
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.send, "failed");
+  assert.equal(result.attempts, 2);
+});
+
+test("invalid certificate does not bounce and is not read as a 5xx reply", async () => {
+  const result = await deliver({}, { security: "ssl" });
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.campaign, "sending");
+  assert.notEqual(result.send, "sent");
+});
+
+test("ECONNREFUSED on port 587 does not bounce", async () => {
+  const result = await deliver({}, { refuse: true, port: 587 });
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.send, "failed");
+  assert.equal(result.attempts, 2);
+  assert.match(result.lastError ?? "", /ECONNREFUSED/);
+  assert.match(result.lastError ?? "", /:587/);
+});
