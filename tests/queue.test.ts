@@ -24,6 +24,8 @@ type SendState = {
 const state = {
   contactStatus: "enabled",
   campaignStatus: "sending",
+  failCount: 0,
+  observeFinalize: false,
   send: {
     id: "send", status: "queued", attempts: 0, maxAttempts: 2,
     lastError: null, nextAttemptAt: new Date(0),
@@ -73,9 +75,21 @@ function applySend(data: Record<string, unknown>) {
     count: async () => (["queued", "sending"].includes(state.send.status) ? 1 : 0),
   },
   campaign: {
-    findMany: async () => [],
-    update: async (args: { data: { status?: string } }) => {
+    findMany: async (args?: { where?: { status?: string } }) => {
+      if (!state.observeFinalize) return [];
+      if (args?.where?.status === "sending" && state.campaignStatus === "sending") {
+        return [{ id: campaign.id }];
+      }
+      return [];
+    },
+    update: async (args: { data: { status?: string; failCount?: { increment: number } | number } }) => {
       if (args.data.status) state.campaignStatus = args.data.status;
+      const failCount = args.data.failCount;
+      if (failCount && typeof failCount === "object" && "increment" in failCount) {
+        state.failCount += failCount.increment;
+      } else if (typeof failCount === "number") {
+        state.failCount = failCount;
+      }
     },
   },
   contact: {
@@ -134,15 +148,23 @@ type Outcome = {
   contact: string;
   campaign: string;
   lastError: string | null;
+  failCount: number;
 };
 
-async function deliver(replies: Replies, options: { port?: number; security?: string; refuse?: boolean } = {}): Promise<Outcome> {
+async function deliver(
+  replies: Replies,
+  options: { port?: number; security?: string; refuse?: boolean; attempts?: number; finalize?: boolean } = {},
+): Promise<Outcome> {
   const { drainOnce } = await import("../src/lib/queue");
   const { getTransport } = await import("../src/lib/mailer");
   const smtp = options.refuse ? null : await fakeSmtp(replies);
   state.contactStatus = "enabled";
   state.campaignStatus = "sending";
-  Object.assign(state.send, { status: "queued", attempts: 0, lastError: null, nextAttemptAt: new Date(0) });
+  state.failCount = 0;
+  state.observeFinalize = options.finalize === true;
+  Object.assign(state.send, {
+    status: "queued", attempts: options.attempts ?? 0, lastError: null, nextAttemptAt: new Date(0),
+  });
   state.smtp = {
     host: "127.0.0.1",
     port: options.port ?? smtp?.port,
@@ -169,6 +191,7 @@ async function deliver(replies: Replies, options: { port?: number; security?: st
     contact: state.contactStatus,
     campaign: state.campaignStatus,
     lastError: state.send.lastError,
+    failCount: state.failCount,
   };
 }
 
@@ -230,6 +253,61 @@ test("550 5.7.1 explicit sender refusal pauses and does not spend an attempt", a
   assert.equal(result.send, "queued");
   assert.equal(result.attempts, 0);
   assert.match(result.lastError ?? "", /Sender rejected/);
+});
+
+// One contact, one attempt already used. Finalization closes a finished
+// recipient failure. A refusal of the sender pauses instead and gives the
+// attempt back.
+test("550 5.7.1 sender address blocked pauses and returns the attempt", async () => {
+  const result = await deliver(
+    { rcpt: "550 5.7.1 Sender address blocked by policy" },
+    { attempts: 1, finalize: true },
+  );
+  assert.equal(result.campaign, "paused");
+  assert.equal(result.send, "queued");
+  assert.equal(result.attempts, 1);
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.failCount, 0);
+  assert.match(result.lastError ?? "", /Sender address blocked by policy/);
+});
+
+test("550 5.7.1 sender accepted and recipient rejected fails only that send", async () => {
+  const result = await deliver(
+    { rcpt: "550 5.7.1 Sender accepted, recipient rejected by policy" },
+    { attempts: 1, finalize: true },
+  );
+  assert.equal(result.campaign, "sent");
+  assert.equal(result.send, "failed");
+  assert.equal(result.attempts, 2);
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.failCount, 1);
+  assert.match(result.lastError ?? "", /recipient rejected by policy/);
+});
+
+test("550 5.7.1 sender inside the recipient address fails only that send", async () => {
+  const result = await deliver(
+    { rcpt: "550 5.7.1 <sender@example.invalid>: Recipient address rejected: Access denied" },
+    { attempts: 1, finalize: true },
+  );
+  assert.equal(result.campaign, "sent");
+  assert.equal(result.send, "failed");
+  assert.equal(result.attempts, 2);
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.failCount, 1);
+  assert.match(result.lastError ?? "", /Recipient address rejected/);
+});
+
+test("550 5.7.1 authenticated sender and spam rejection fails only that send", async () => {
+  const result = await deliver(
+    { rcpt: "550 5.7.1 Sender authenticated, message rejected as spam" },
+    { attempts: 1, finalize: true },
+  );
+  assert.equal(result.campaign, "sent");
+  assert.equal(result.send, "failed");
+  assert.equal(result.attempts, 2);
+  assert.equal(result.contact, "enabled");
+  assert.equal(result.failCount, 1);
+  assert.match(result.lastError ?? "", /rejected as spam/);
 });
 
 test("550 5.7.1 relay refusal fails the send and keeps the contact", async () => {

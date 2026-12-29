@@ -96,12 +96,27 @@ function enhancedStatus(response: string | undefined): string | undefined {
   return /^\d{3}[ -](\d\.\d{1,3}\.\d{1,3})\b/.exec(response ?? "")?.[1];
 }
 
-// 5.7.1 is shared by content blocks and sender blocks. Only words that name
-// the sender, next to a refusal, count. "Message rejected as spam" does not.
+// 5.7.1 is shared by content blocks and sender blocks. The refusal counts only
+// when the sender is the thing refused, in that same clause. "Sender address
+// blocked" counts. "Sender accepted, recipient rejected" does not, and the
+// word sender inside an email address does not.
+const SENDER_REFUSAL_WORD = "(?:rejected|refused|denied|blocked|not authorized|unauthori[sz]ed)";
+const SENDER_IS_REFUSED = new RegExp(
+  "\\bsenders?\\b(?:'s)?" +
+    "(?:\\s+(?:e-?mail|mailbox|address|domain|mail))?" +
+    "\\s+(?:(?:is|was|has been|been)\\s+)?" +
+    SENDER_REFUSAL_WORD + "\\b",
+  "i",
+);
+const REFUSED_SENDER = new RegExp("\\b" + SENDER_REFUSAL_WORD + "\\s+senders?\\b", "i");
+
+function withoutMailboxAddresses(response: string): string {
+  return response.replace(/<?[^\s<>@]+@[^\s<>]+>?/g, " ");
+}
+
 function explicitSenderRefusal(response: string | undefined): boolean {
-  const text = response ?? "";
-  return /\bsender\b[\s\S]{0,80}\b(?:rejected|refused|denied|not authorized|unauthori[sz]ed)\b/i.test(text)
-    || /\b(?:rejected|refused|denied|unauthori[sz]ed)\s+sender\b/i.test(text);
+  const clauses = withoutMailboxAddresses(response ?? "").split(/\s*[,;:]\s*/);
+  return clauses.some((clause) => SENDER_IS_REFUSED.test(clause) || REFUSED_SENDER.test(clause));
 }
 
 // A wrong password or a rejected sender is the account, not one contact.
