@@ -1,4 +1,4 @@
-// Public unsubscribe SUBMIT (contract §5: Route Handler, no auth).
+// Public unsubscribe SUBMIT (Route Handler, no auth).
 // POST /api/unsubscribe/:token  body: { scope?, listId?, campaignId?, reason? }
 // GET  /api/unsubscribe/:token  -> resolve the contact (for a custom UI).
 import { NextResponse } from "next/server";

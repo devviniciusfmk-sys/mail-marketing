@@ -1,4 +1,4 @@
-// Locked enum values (contract §A). These mirror the Postgres CHECK constraints in
+// Enum values. These mirror the Postgres CHECK constraints in
 // prisma/migrations. Downstream code MUST import from here rather than hardcoding
 // strings, so backend and screens agree. Changing a value is a breaking change.
 
@@ -45,7 +45,7 @@ export type SmtpSecurity = (typeof SMTP_SECURITY)[number];
 export const USER_ROLE = ["admin"] as const;
 export type UserRole = (typeof USER_ROLE)[number];
 
-// Merge placeholders locked for v1 templates (contract §A.5).
+// Merge placeholders supported in v1 templates.
 export const TEMPLATE_PLACEHOLDERS = [
   "{{name}}",
   "{{email}}",

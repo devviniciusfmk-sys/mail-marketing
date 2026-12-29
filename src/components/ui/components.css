@@ -314,7 +314,7 @@
 .ui-page-subtitle { font-size: var(--text-sm); color: var(--color-text-secondary); margin: var(--space-1) 0 0; }
 
 /* ─── App shell: sidebar + top nav ──────────────────────────────────────────── */
-/* Compact workspace shell inspired by the supplied Orbit reference. */
+/* Compact workspace shell. */
 .shell {
   display: grid;
   grid-template-columns: var(--layout-sidebar-expanded) minmax(0, 1fr);
@@ -547,7 +547,7 @@
 /* ─── PageHeader actions ────────────────────────────────────────────────────── */
 .ui-page-header__actions { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 
-/* Orbit component rhythm */
+/* Component rhythm */
 .ui-page-title { font-size: 26px; font-weight: 600; letter-spacing: -0.035em; }
 .ui-page-header { margin-bottom: 28px; }
 .ui-card__title { font-size: 15px; }

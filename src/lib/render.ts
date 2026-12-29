@@ -1,6 +1,6 @@
 // Email rendering: merge-placeholder substitution + tracking rewrites.
 // Shared by the queue worker (real sends) and the "send test" helpers.
-// Placeholders locked by contract §A.5 (see src/lib/enums.ts TEMPLATE_PLACEHOLDERS):
+// Supported placeholders (see src/lib/enums.ts TEMPLATE_PLACEHOLDERS):
 //   {{name}} {{email}} {{unsubscribe_url}} {{tracking_pixel}} {{ content }}
 import { env } from "@/lib/env";
 

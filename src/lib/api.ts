@@ -1,4 +1,4 @@
-// Shared helpers for Route Handlers under src/app/api/** (contract §5).
+// Shared helpers for Route Handlers under src/app/api/**.
 // Every (admin) API handler calls requireAdminApi() — which, unlike requireAdmin()
 // (a redirect, for pages), returns a 401 JSON Response the handler re-throws.
 // Public token endpoints (/t/*, unsubscribe submit) call NONE of these.

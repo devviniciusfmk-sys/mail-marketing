@@ -1,4 +1,4 @@
-/* Shared design tokens. Visual direction: orbit-mail-template (user reference). */
+/* Shared design tokens. */
 /**
  * Design Tokens — Email Marketing Dashboard
  * Anchor: Mailchimp (primary) · Listmonk OSS (counterpoint)
@@ -257,7 +257,7 @@
   }
 }
 
-/* Orbit dark surfaces. Semantic colors remain distinguishable on dark panels. */
+/* Dark surfaces. Semantic colors remain distinguishable on dark panels. */
 :root[data-theme="dark"] {
   color-scheme: dark;
   --color-brand: #FAFAFA;

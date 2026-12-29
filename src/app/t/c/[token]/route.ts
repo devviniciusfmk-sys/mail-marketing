@@ -31,7 +31,7 @@ function extractStoredLinks(html: string | null | undefined): string[] {
 }
 
 /**
- * F-301 / F-313 — closed open redirect.
+ * Closed open redirect.
  *
  * The redirect destination must come SOLELY from data stored in the DB for this
  * send; it is NEVER taken from the caller-supplied query string. Because this app

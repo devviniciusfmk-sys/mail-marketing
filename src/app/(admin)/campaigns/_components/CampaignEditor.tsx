@@ -1,7 +1,7 @@
 "use client";
 
-// SCREEN 11 — Campaign editor / compose (COMPLEX). Handles both create (no id) and
-// edit (existing id). Fields per CONTRACT §A.6: name, subject, from name/email,
+// Campaign editor / compose. Handles both create (no id) and
+// edit (existing id). Fields: name, subject, from name/email,
 // template, target lists (campaign_lists), body + content_type, tracking toggles.
 // Create -> POST /api/campaigns ; edit -> PATCH /api/campaigns/[id]. Editing is only
 // permitted while the campaign is draft/scheduled (guarded server-side too).

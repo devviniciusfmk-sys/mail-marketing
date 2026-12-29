@@ -1,4 +1,4 @@
-// POST /api/contacts/import — CSV import (contract §5, flow 2). Admin-only.
+// POST /api/contacts/import — CSV import Admin-only.
 // Accepts either multipart/form-data (field `file` + optional `listIds`, `status`)
 // or JSON { csv, listIds?, status? }. Runs synchronously (single-instance tool) and
 // returns { added, updated, skipped, errors }. Upserts contacts + memberships.
@@ -68,7 +68,7 @@ export const POST = handler(async (req: Request): Promise<NextResponse> => {
 
   if (!csv.trim()) return fail("No CSV content provided.", 422);
 
-  // F-202: validate target list ids up-front. Persisting contacts and then
+  // Validate target list ids up-front. Persisting contacts and then
   // failing the listMember upsert per-row leaves contacts in the DB without the
   // requested membership and yields incoherent counters (added++ then skipped++).
   // Reject unknown/malformed list ids before writing anything.
@@ -104,7 +104,7 @@ export const POST = handler(async (req: Request): Promise<NextResponse> => {
   for (const [i, row] of rows.entries()) {
     const email = (row.email ?? "").trim().toLowerCase();
     if (!email) {
-      // F-203: previously the `if (email)` guard swallowed this case, leaving an
+      // Previously the `if (email)` guard swallowed this case, leaving an
       // empty errors[] when the CSV has no populated `email` column.
       skipped++;
       errors.push(`Row ${i + 1}: missing email`);
@@ -125,7 +125,7 @@ export const POST = handler(async (req: Request): Promise<NextResponse> => {
         where: { email },
         select: { id: true, attributes: true },
       });
-      // F-201: merge new attributes into the existing JSONB instead of replacing
+      // Merge new attributes into the existing JSONB instead of replacing
       // it wholesale, so columns from a prior import are not silently dropped.
       const existingAttrs =
         existing && existing.attributes && typeof existing.attributes === "object" && !Array.isArray(existing.attributes)

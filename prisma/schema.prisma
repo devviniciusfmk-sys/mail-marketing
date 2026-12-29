@@ -1,16 +1,15 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// mail-marketing — Prisma schema (DATA CONTRACT, H1 GATE)
+// mail-marketing: Prisma schema (the data model)
 //
-// LOCKED CONVENTIONS (per contract §0):
+// Conventions:
 //  - Every table has: id uuid PK default gen_random_uuid(); created_at/updated_at
 //    (timestamptz, default now()). events omits updated_at (append-only).
 //  - Enums are Postgres TEXT columns with CHECK (col IN (...)) constraints, NOT
 //    native PG enum types. Prisma models them as String; the CHECK constraints
-//    live in the migration SQL. The allowed value set is the contract — see the
-//    inline `// enum:` comment on each such field and src/lib/enums.ts.
-//  - email is TEXT stored lowercased by the app (contract: "text (unique, lower)").
-//  - This file and package.json are owned by the FOUNDATION worker. Downstream
-//    workers MUST NOT edit either; add new migrations for schema changes.
+//    live in the migration SQL. The allowed values are listed in the
+//    inline `// enum:` comment on each such field and in src/lib/enums.ts.
+//  - email is TEXT stored lowercased by the app (unique on the lowercased value).
+//  - Never edit a shipped migration; add a new one for schema changes.
 // ─────────────────────────────────────────────────────────────────────────────
 
 generator client {
@@ -195,7 +194,7 @@ model Event {
   type           String // enum: open | click
   url            String? // required for click, null for open (app-enforced)
   userAgent      String?  @map("user_agent")
-  ip             String? // coarse; text (contract allows inet/text)
+  ip             String? // coarse; stored as text
   occurredAt     DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 

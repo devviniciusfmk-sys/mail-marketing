@@ -1,4 +1,4 @@
-// Campaign status-transition rules (contract §2.1 — LOCKED) + report aggregation.
+// Campaign status-transition rules + report aggregation.
 import { prisma } from "@/lib/db";
 import type { CampaignStatus } from "@/lib/enums";
 
