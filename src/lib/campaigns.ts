@@ -1,4 +1,4 @@
-// Campaign status-transition rules (contract §2.1 — LOCKED) + report aggregation.
+// Campaign status-transition rules + report aggregation.
 import { prisma } from "@/lib/db";
 import type { CampaignStatus } from "@/lib/enums";
 
@@ -20,7 +20,7 @@ export function isEditable(status: CampaignStatus): boolean {
   return status === "draft" || status === "scheduled";
 }
 
-/** Per-campaign delivery + engagement rollup for the report screen (flow 12). */
+/** Per-campaign delivery + engagement rollup for the report page. */
 export async function campaignReport(campaignId: string) {
   const [sendsByStatus, openCount, clickCount, uniqueOpens, uniqueClicks, unsubCount] =
     await Promise.all([

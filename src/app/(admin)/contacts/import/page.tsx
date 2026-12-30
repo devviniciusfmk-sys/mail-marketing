@@ -1,4 +1,4 @@
-// SCREEN 5 — Contacts import (CSV upload → map → run import → result). CRUD.
+// Contacts import page (CSV upload, column mapping, import run, result).
 import { PageHeader } from "@/components/ui";
 import { listAllLists } from "../actions";
 import { CsvImportWizard } from "./_CsvImportWizard";

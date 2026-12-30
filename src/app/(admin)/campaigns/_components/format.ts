@@ -1,4 +1,4 @@
-// Pure presentation helpers shared by campaign screens (server + client safe — no
+// Pure presentation helpers shared by campaign screens (server + client safe, no
 // directive, no server imports). Dates are formatted in a fixed UTC locale so the
 // server render and client hydration agree (no hydration mismatch).
 
@@ -18,7 +18,7 @@ const DATETIME_FMT = new Intl.DateTimeFormat("en-US", {
   minute: "2-digit",
 });
 
-/** "Sep 7, 2026" — empty string for null/invalid. */
+/** "Sep 7, 2026". Empty string for null/invalid. */
 export function formatDate(value: string | Date | null | undefined): string {
   if (!value) return "";
   const d = typeof value === "string" ? new Date(value) : value;
@@ -26,7 +26,7 @@ export function formatDate(value: string | Date | null | undefined): string {
   return DATE_FMT.format(d);
 }
 
-/** "Sep 7, 2026, 02:30 PM UTC" — empty string for null/invalid. */
+/** "Sep 7, 2026, 02:30 PM UTC". Empty string for null/invalid. */
 export function formatDateTime(value: string | Date | null | undefined): string {
   if (!value) return "";
   const d = typeof value === "string" ? new Date(value) : value;
@@ -40,7 +40,7 @@ export function formatNumber(n: number | null | undefined): string {
   return n.toLocaleString("en-US");
 }
 
-/** Rate as "48.3%" — guards divide-by-zero. */
+/** Rate as "48.3%". Guards divide-by-zero. */
 export function formatRate(numerator: number, denominator: number): string {
   if (!denominator) return "—";
   return `${((numerator / denominator) * 100).toFixed(1)}%`;

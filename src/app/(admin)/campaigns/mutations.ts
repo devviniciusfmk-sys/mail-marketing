@@ -1,15 +1,13 @@
 "use server";
 
-// SCREEN 11 — Campaign compose editor: create / update / schedule / send-now
-// server actions. Owned by the campaign-editor screen worker.
+// Campaign compose editor: create / update / schedule / send-now server actions.
 //
-// Delivery model (contract §2 flows 4-6, mirrors the shared queue worker):
+// Delivery model (mirrors the queue worker in src/lib/queue.ts):
 //   • Save draft  -> upsert, status = draft, scheduled_at cleared. No enqueue.
 //   • Schedule    -> upsert, status = scheduled, scheduled_at set. Enqueue is
 //                    DEFERRED: the queue worker's promoteDueScheduledCampaigns()
 //                    materializes campaign_sends when scheduled_at arrives. We do
-//                    NOT pre-create rows here — that is the contract's enqueue
-//                    mechanism for scheduled sends and avoids stale rows if the
+//                    NOT pre-create rows here, which avoids stale rows if the
 //                    audience is edited before the fire time.
 //   • Send now    -> upsert, then materializeCampaignSends(): creates one
 //                    campaign_sends row per unique confirmed member (suppressed

@@ -1,6 +1,6 @@
-/* SCREEN 2 — Dashboard premium layout.
+/* Dashboard layout.
    Token-only (docs/tokens.css); no hardcoded colors or spacing.
-   All charts are pure-CSS / server-rendered — zero client JS required. */
+   All charts are pure-CSS / server-rendered, with zero client JS required. */
 
 /* ── Page wrapper + local status palette ─────────────────────────────────── */
 .sections {
@@ -8,7 +8,7 @@
   flex-direction: column;
   gap: var(--space-8);
 
-  /* Status color tokens — scoped here so they don't pollute :root */
+  /* Status color tokens, scoped here so they don't pollute :root */
   --ds-sent:         #009E73;
   --ds-sending:      #2563eb;
   --ds-scheduled:    #d97706;

@@ -1,6 +1,6 @@
-// Server-only data query for the Campaigns list screen (SCREEN 10).
+// Server-only data query for the Campaigns list page.
 // All prisma calls for the list fetch live here; page.tsx imports and calls this.
-// Do NOT import this from client components — it uses prisma (server-only).
+// Do NOT import this from client components: it uses prisma (server-only).
 import { prisma } from "@/lib/db";
 import type { CampaignStatus } from "@/lib/enums";
 import type { CampaignRow } from "./_components/types";

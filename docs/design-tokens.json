@@ -1,180 +1,313 @@
 {
   "$schema": "https://design-tokens.github.io/community-group/format/",
   "_meta": {
-    "anchor": "Mailchimp (primary), Listmonk OSS (counterpoint)",
     "surface": "Next.js admin dashboard",
-    "generated": "2026-09-07",
-    "confidence_model": "observed | inferred",
-    "css_source": "docs/tokens.css"
+    "source_of_truth": "docs/tokens.css",
+    "note": "Mirrors the light theme in docs/tokens.css. The dark theme overrides are listed under color-dark."
   },
   "color": {
     "brand": {
-      "value": "#FFE01B",
-      "confidence": "observed",
-      "role": "Mailchimp Freddie Yellow — accent, highlight, active states"
+      "value": "#18181B",
+      "role": "Brand color, also the fill of the sending status"
     },
     "brand-fg": {
-      "value": "#241C15",
-      "confidence": "observed",
-      "role": "Text on brand-yellow surfaces"
+      "value": "#FFFFFF",
+      "role": "Text on brand surfaces"
     },
     "action": {
-      "value": "#241C15",
-      "confidence": "observed",
+      "value": "#18181B",
       "role": "Primary button background"
     },
     "action-hover": {
-      "value": "#3D3328",
-      "confidence": "inferred"
+      "value": "#303036"
     },
     "action-fg": {
-      "value": "#FFFFFF",
-      "confidence": "observed"
+      "value": "#FFFFFF"
     },
     "link": {
-      "value": "#007C89",
-      "confidence": "observed",
-      "role": "Teal — links, secondary interactive"
+      "value": "#3F3F46",
+      "role": "Links and secondary interactive"
     },
     "link-hover": {
-      "value": "#005F6A",
-      "confidence": "inferred"
+      "value": "#18181B"
     },
     "focus-ring": {
-      "value": "#007C89",
-      "confidence": "observed"
+      "value": "#3F3F46"
     },
     "bg": {
-      "value": "#FAFAF8",
-      "confidence": "inferred",
-      "role": "Warm off-white page background"
+      "value": "#F5F5F5",
+      "role": "Page background"
     },
     "surface": {
       "value": "#FFFFFF",
-      "confidence": "observed",
       "role": "Card and panel surface"
     },
     "surface-raised": {
-      "value": "#F5F5F0",
-      "confidence": "inferred",
+      "value": "#F5F5F5",
       "role": "Sidebar, hover rows, secondary panels"
     },
     "border": {
-      "value": "#DEDEDE",
-      "confidence": "observed"
+      "value": "#E4E4E7"
     },
     "border-strong": {
-      "value": "#BDBDBD",
-      "confidence": "inferred"
+      "value": "#D4D4D8"
     },
     "text-primary": {
-      "value": "#241C15",
-      "confidence": "observed",
-      "role": "All body text — warm dark brown"
+      "value": "#18181B",
+      "role": "All body text"
     },
     "text-secondary": {
-      "value": "#595959",
-      "confidence": "observed"
+      "value": "#71717A"
     },
     "text-muted": {
-      "value": "#9D9D9D",
-      "confidence": "inferred"
+      "value": "#767680"
     },
     "text-inverse": {
-      "value": "#FFFFFF",
-      "confidence": "observed"
+      "value": "#FFFFFF"
     },
-    "success": { "value": "#009E73", "confidence": "inferred" },
-    "success-bg": { "value": "#E6F7F2", "confidence": "inferred" },
-    "success-fg": { "value": "#006B4E", "confidence": "inferred" },
-    "warning": { "value": "#F9A235", "confidence": "inferred" },
-    "warning-bg": { "value": "#FFF4E0", "confidence": "inferred" },
-    "warning-fg": { "value": "#8A5A00", "confidence": "inferred" },
-    "danger": { "value": "#D63B2F", "confidence": "inferred" },
-    "danger-bg": { "value": "#FDECEA", "confidence": "inferred" },
-    "danger-fg": { "value": "#9A1A14", "confidence": "inferred" },
-    "info": { "value": "#007C89", "confidence": "inferred", "aliasTo": "link" },
-    "info-bg": { "value": "#E5F5F6", "confidence": "inferred" },
-    "info-fg": { "value": "#005460", "confidence": "inferred" },
-    "neutral": { "value": "#595959", "confidence": "inferred" },
-    "neutral-bg": { "value": "#F0F0F0", "confidence": "inferred" },
-    "neutral-fg": { "value": "#3D3D3D", "confidence": "inferred" }
+    "success": {
+      "value": "#009E73"
+    },
+    "success-bg": {
+      "value": "#E6F7F2"
+    },
+    "success-fg": {
+      "value": "#006B4E"
+    },
+    "warning": {
+      "value": "#F9A235"
+    },
+    "warning-bg": {
+      "value": "#FFF4E0"
+    },
+    "warning-fg": {
+      "value": "#8A5A00"
+    },
+    "danger": {
+      "value": "#D63B2F"
+    },
+    "danger-bg": {
+      "value": "#FDECEA"
+    },
+    "danger-fg": {
+      "value": "#9A1A14"
+    },
+    "info": {
+      "value": "#3F3F46"
+    },
+    "info-bg": {
+      "value": "#E5F5F6"
+    },
+    "info-fg": {
+      "value": "#005460"
+    },
+    "neutral": {
+      "value": "#71717A"
+    },
+    "neutral-bg": {
+      "value": "#F0F0F0"
+    },
+    "neutral-fg": {
+      "value": "#3D3D3D"
+    }
+  },
+  "color-dark": {
+    "brand": {
+      "value": "#FAFAFA"
+    },
+    "brand-fg": {
+      "value": "#18181B"
+    },
+    "action": {
+      "value": "#FAFAFA"
+    },
+    "action-hover": {
+      "value": "#D4D4D8"
+    },
+    "action-fg": {
+      "value": "#18181B"
+    },
+    "link": {
+      "value": "#D4D4D8"
+    },
+    "link-hover": {
+      "value": "#FFFFFF"
+    },
+    "focus-ring": {
+      "value": "#A1A1AA"
+    },
+    "bg": {
+      "value": "#141414"
+    },
+    "surface": {
+      "value": "#1A1A1A"
+    },
+    "surface-raised": {
+      "value": "#242424"
+    },
+    "border": {
+      "value": "#303030"
+    },
+    "border-strong": {
+      "value": "#484848"
+    },
+    "text-primary": {
+      "value": "#FAFAFA"
+    },
+    "text-secondary": {
+      "value": "#A1A1AA"
+    },
+    "text-muted": {
+      "value": "#92929B"
+    },
+    "neutral-bg": {
+      "value": "#303036"
+    },
+    "neutral-fg": {
+      "value": "#D4D4D8"
+    },
+    "success-bg": {
+      "value": "#12352C"
+    },
+    "success-fg": {
+      "value": "#6EE7B7"
+    },
+    "warning-bg": {
+      "value": "#392C19"
+    },
+    "warning-fg": {
+      "value": "#FCD38B"
+    },
+    "danger-bg": {
+      "value": "#3D2225"
+    },
+    "danger-fg": {
+      "value": "#FCA5A5"
+    },
+    "info-bg": {
+      "value": "#202E41"
+    },
+    "info-fg": {
+      "value": "#93C5FD"
+    }
   },
   "status": {
-    "draft":     { "bg": "#F0F0F0", "fg": "#3D3D3D" },
-    "scheduled": { "bg": "#FFF4E0", "fg": "#8A5A00" },
-    "sending":   { "bg": "#FFE01B", "fg": "#241C15" },
-    "sent":      { "bg": "#E6F7F2", "fg": "#006B4E" },
-    "paused":    { "bg": "#FFF4E0", "fg": "#8A5A00" },
-    "error":     { "bg": "#FDECEA", "fg": "#9A1A14" },
-    "archived":  { "bg": "#F0F0F0", "fg": "#9D9D9D" }
+    "draft": {
+      "bg": "#F0F0F0",
+      "fg": "#3D3D3D"
+    },
+    "scheduled": {
+      "bg": "#FFF4E0",
+      "fg": "#8A5A00"
+    },
+    "sending": {
+      "bg": "#18181B",
+      "fg": "#FFFFFF"
+    },
+    "sent": {
+      "bg": "#E6F7F2",
+      "fg": "#006B4E"
+    },
+    "paused": {
+      "bg": "#FFF4E0",
+      "fg": "#8A5A00"
+    },
+    "error": {
+      "bg": "#FDECEA",
+      "fg": "#9A1A14"
+    },
+    "archived": {
+      "bg": "#F0F0F0",
+      "fg": "#767680"
+    }
   },
   "typography": {
     "font-sans": {
-      "value": "\"Inter\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
-      "confidence": "inferred",
-      "note": "Mailchimp uses proprietary Graphik; Inter is the nearest free equivalent"
+      "value": "\"Geist\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
     },
     "font-mono": {
-      "value": "\"JetBrains Mono\", \"Fira Code\", \"Cascadia Code\", \"Courier New\", monospace",
-      "confidence": "inferred"
+      "value": "\"JetBrains Mono\", \"Fira Code\", \"Cascadia Code\", \"Courier New\", monospace"
     },
     "scale": {
-      "xs":   { "value": "0.75rem",  "px": 12 },
-      "sm":   { "value": "0.875rem", "px": 14 },
-      "base": { "value": "1rem",     "px": 16 },
-      "md":   { "value": "1.125rem", "px": 18 },
-      "lg":   { "value": "1.25rem",  "px": 20 },
-      "xl":   { "value": "1.5rem",   "px": 24 },
-      "2xl":  { "value": "2rem",     "px": 32 },
-      "3xl":  { "value": "2.5rem",   "px": 40 }
+      "xs": {
+        "value": "0.75rem",
+        "px": 12
+      },
+      "sm": {
+        "value": "0.875rem",
+        "px": 14
+      },
+      "base": {
+        "value": "1rem",
+        "px": 16
+      },
+      "md": {
+        "value": "1.125rem",
+        "px": 18
+      },
+      "lg": {
+        "value": "1.25rem",
+        "px": 20
+      },
+      "xl": {
+        "value": "1.5rem",
+        "px": 24
+      },
+      "2xl": {
+        "value": "2rem",
+        "px": 32
+      },
+      "3xl": {
+        "value": "2.5rem",
+        "px": 40
+      }
     },
     "weight": {
-      "normal":   400,
-      "medium":   500,
+      "normal": 400,
+      "medium": 500,
       "semibold": 600,
-      "bold":     700
+      "bold": 700
     }
   },
   "spacing": {
     "0-5": "2px",
-    "1":   "4px",
-    "2":   "8px",
-    "3":   "12px",
-    "4":   "16px",
-    "5":   "20px",
-    "6":   "24px",
-    "8":   "32px",
-    "10":  "40px",
-    "12":  "48px",
-    "16":  "64px"
+    "1": "4px",
+    "2": "8px",
+    "3": "12px",
+    "4": "16px",
+    "5": "20px",
+    "6": "24px",
+    "8": "32px",
+    "10": "40px",
+    "12": "48px",
+    "16": "64px"
   },
   "radius": {
-    "sm":   "2px",
-    "md":   "4px",
-    "lg":   "8px",
-    "xl":   "12px",
+    "sm": "4px",
+    "md": "8px",
+    "lg": "12px",
+    "xl": "16px",
     "full": "9999px"
   },
   "shadow": {
-    "sm":    "0 1px 2px 0 rgba(36, 28, 21, 0.06)",
-    "md":    "0 2px 8px 0 rgba(36, 28, 21, 0.10)",
-    "lg":    "0 8px 24px 0 rgba(36, 28, 21, 0.12)",
-    "xl":    "0 16px 48px 0 rgba(36, 28, 21, 0.14)",
-    "focus": "0 0 0 3px rgba(0, 124, 137, 0.30)"
+    "sm": "0 1px 2px 0 rgba(36, 28, 21, 0.06)",
+    "md": "0 2px 8px 0 rgba(36, 28, 21, 0.10)",
+    "lg": "0 8px 24px 0 rgba(36, 28, 21, 0.12)",
+    "xl": "0 16px 48px 0 rgba(36, 28, 21, 0.14)",
+    "focus": "0 0 0 3px rgba(113, 113, 122, 0.24)"
   },
   "motion": {
-    "duration-fast":    "100ms",
+    "duration-fast": "100ms",
     "duration-default": "200ms",
-    "duration-slow":    "300ms",
-    "easing-default":   "cubic-bezier(0.2, 0, 0, 1)"
+    "duration-slow": "300ms",
+    "easing-default": "cubic-bezier(0.2, 0, 0, 1)"
   },
   "layout": {
     "sidebar-collapsed": "64px",
-    "sidebar-expanded":  "240px",
-    "topnav-height":     "56px",
-    "content-max":       "1280px",
-    "gutter":            "32px",
-    "card-gap":          "24px"
+    "sidebar-expanded": "244px",
+    "topnav-height": "56px",
+    "content-max": "1600px",
+    "gutter": "28px",
+    "card-gap": "16px"
   }
 }

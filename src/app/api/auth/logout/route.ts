@@ -1,4 +1,4 @@
-// POST /api/auth/logout — destroy the admin session cookie.
+// POST /api/auth/logout: destroy the admin session cookie.
 import { NextResponse } from "next/server";
 import { logout } from "@/lib/auth";
 import { ok } from "@/lib/api";

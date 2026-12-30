@@ -1,4 +1,4 @@
-// SCREEN 9 — Template editor (edit). COMPLEX.
+// Template editor page (edit mode).
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { PageHeader } from "@/components/ui";

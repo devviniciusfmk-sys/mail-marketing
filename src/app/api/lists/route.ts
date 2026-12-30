@@ -1,4 +1,4 @@
-// /api/lists — GET (list + member counts) · POST (create). Admin-only.
+// /api/lists: GET (list + member counts) · POST (create). Admin-only.
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";

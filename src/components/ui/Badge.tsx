@@ -13,8 +13,8 @@ export interface BadgeProps {
 }
 
 /** Generic labelled badge for non-status tags (types, counts, categories).
- *  For campaign/contact/send status use <StatusPill> instead — it maps the
- *  locked enum values to the token status pairs. */
+ *  For campaign/contact/send status use <StatusPill> instead: it maps the
+ *  enum values to the token status pairs. */
 export function Badge({ tone = "neutral", dot = true, count, children, className }: BadgeProps) {
   return (
     <span

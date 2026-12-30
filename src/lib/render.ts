@@ -1,6 +1,6 @@
 // Email rendering: merge-placeholder substitution + tracking rewrites.
 // Shared by the queue worker (real sends) and the "send test" helpers.
-// Placeholders locked by contract §A.5 (see src/lib/enums.ts TEMPLATE_PLACEHOLDERS):
+// Supported placeholders (see src/lib/enums.ts TEMPLATE_PLACEHOLDERS):
 //   {{name}} {{email}} {{unsubscribe_url}} {{tracking_pixel}} {{ content }}
 import { env } from "@/lib/env";
 
@@ -8,7 +8,7 @@ export type MergeContext = {
   name: string;
   email: string;
   unsubscribeUrl: string;
-  /** send_token — used to build the open pixel + click-redirect URLs. */
+  /** send_token, used to build the open pixel + click-redirect URLs. */
   sendToken: string;
   trackOpens: boolean;
   trackClicks: boolean;
@@ -44,7 +44,7 @@ export function rewriteLinksForClickTracking(html: string, sendToken: string, ex
   );
 }
 
-/** Substitute the locked merge placeholders. Tolerates optional inner spaces. */
+/** Substitute the supported merge placeholders. Tolerates optional inner spaces. */
 function substitutePlaceholders(body: string, ctx: MergeContext): string {
   const map: Record<string, string> = {
     name: escapeHtml(ctx.name || ""),

@@ -1,4 +1,4 @@
-// POST /api/campaigns/[id]/schedule — set/clear a scheduled send time (flow 4).
+// POST /api/campaigns/[id]/schedule: set/clear a scheduled send time.
 // Body: { scheduledAt: ISO } schedules (draft->scheduled); { scheduledAt: null }
 // unschedules (scheduled->draft). Admin-only. The scheduler/worker fires due sends.
 import { NextResponse } from "next/server";

@@ -12,7 +12,7 @@ next-env.d.ts
 /build
 /dist
 
-# environment — NEVER commit a real .env (only .env.example is committed)
+# environment: NEVER commit a real .env (only .env.example is committed)
 .env
 .env.local
 .env*.local

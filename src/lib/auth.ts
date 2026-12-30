@@ -1,5 +1,5 @@
 // Admin auth / session helpers (iron-session + bcryptjs).
-// Convention (contract §5): every (admin) action/handler calls requireAdmin().
+// Convention: every (admin) action/handler calls requireAdmin().
 // Public token endpoints have no auth.
 import "server-only";
 import { cookies } from "next/headers";

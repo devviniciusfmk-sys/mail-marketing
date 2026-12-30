@@ -1,4 +1,4 @@
-// SCREEN 7 — List detail: settings + members + add/remove. CRUD.
+// List detail page: settings, members, add and remove.
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import type { ListRow, MemberRow, MemberCounts } from "../types";

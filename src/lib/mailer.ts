@@ -87,18 +87,33 @@ export type SendMailInput = {
   fromEmail?: string | null;
 };
 
-export type SendMailResult = { ok: true; messageId: string } | { ok: false; error: string; hardBounce?: boolean };
+export type SendMailResult =
+  | { ok: true; messageId: string }
+  | {
+      ok: false;
+      error: string;
+      hardBounce?: boolean;
+      responseCode?: number;
+      command?: string;
+      response?: string;
+    };
+
+// RFC 3463 / RFC 7505 codes that blame the destination address. Read only the
+// status glued to the reply code: a later quote of 5.1.1 must not count, and
+// 5.1.7 / 5.1.8 blame the sender.
+const RECIPIENT_ADDRESS_STATUS = new Set(["5.1.1", "5.1.2", "5.1.3", "5.1.6", "5.1.10"]);
 
 export function isHardBounce(err: unknown): boolean {
   if (!err || typeof err !== "object") return false;
   const smtp = err as { command?: string; responseCode?: number; response?: string };
-  // Only permanent recipient rejection suppresses an address. Auth failures,
-  // outages and exhausted transient retries do not prove an invalid mailbox.
+  const status = /^\d{3}[ -](5\.\d{1,3}\.\d{1,3})\b/.exec(smtp.response ?? "")?.[1];
+  // Only a permanent recipient rejection suppresses an address. Auth failures,
+  // sender rejections, outages and exhausted transient retries do not.
   return smtp.command === "RCPT TO" && (smtp.responseCode ?? 0) >= 500 &&
-    (smtp.responseCode ?? 0) < 600 && /\b5\.1\.[0-9]\b/.test(smtp.response ?? "");
+    (smtp.responseCode ?? 0) < 600 && RECIPIENT_ADDRESS_STATUS.has(status ?? "");
 }
 
-/** Send one email via the active SMTP transport. Never throws — returns a result. */
+/** Send one email via the active SMTP transport. Never throws; returns a result. */
 export async function sendMail(input: SendMailInput): Promise<SendMailResult> {
   try {
     const { transport, config } = await getTransport();
@@ -111,7 +126,17 @@ export async function sendMail(input: SendMailInput): Promise<SendMailResult> {
     });
     return { ok: true, messageId: info.messageId };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : String(err), hardBounce: isHardBounce(err) };
+    const smtp = err && typeof err === "object"
+      ? err as { responseCode?: number; command?: string; response?: string }
+      : {};
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+      hardBounce: isHardBounce(err),
+      responseCode: typeof smtp.responseCode === "number" ? smtp.responseCode : undefined,
+      command: typeof smtp.command === "string" ? smtp.command : undefined,
+      response: typeof smtp.response === "string" ? smtp.response : undefined,
+    };
   }
 }
 

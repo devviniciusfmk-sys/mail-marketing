@@ -1,5 +1,5 @@
-// POST /api/campaigns/[id]/send — materialize campaign_sends + start sending
-// (contract §5 reserved; flow 5). Admin-only. The queue worker drains the ledger.
+// POST /api/campaigns/[id]/send: materialize campaign_sends + start sending
+// Admin-only. The queue worker drains the ledger.
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { materializeCampaignSends } from "@/lib/queue";

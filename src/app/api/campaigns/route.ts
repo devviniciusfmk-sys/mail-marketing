@@ -1,4 +1,4 @@
-// /api/campaigns — GET (list + headline stats) · POST (create + target lists). Admin-only.
+// /api/campaigns: GET (list + headline stats) · POST (create + target lists). Admin-only.
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";

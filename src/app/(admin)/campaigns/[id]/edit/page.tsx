@@ -1,4 +1,4 @@
-// SCREEN 11 — Campaign editor / compose (edit). COMPLEX crown screen.
+// Campaign editor page (edit mode).
 // Server component: loads the campaign + list/template options via prisma and
 // renders the client <CampaignEditor> pre-filled. Editing is locked once the
 // campaign leaves draft/scheduled (the editor shows a read-only notice; the

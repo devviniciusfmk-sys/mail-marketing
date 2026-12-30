@@ -1,17 +1,15 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// mail-marketing — Prisma schema (DATA CONTRACT, H1 GATE)
-// Implements docs/card-do-produto.md verbatim. See docs/CONTRACT-SUMMARY.md.
+// mail-marketing: Prisma schema (the data model)
 //
-// LOCKED CONVENTIONS (per contract §0):
+// Conventions:
 //  - Every table has: id uuid PK default gen_random_uuid(); created_at/updated_at
 //    (timestamptz, default now()). events omits updated_at (append-only).
 //  - Enums are Postgres TEXT columns with CHECK (col IN (...)) constraints, NOT
 //    native PG enum types. Prisma models them as String; the CHECK constraints
-//    live in the migration SQL. The allowed value set is the contract — see the
-//    inline `// enum:` comment on each such field and src/lib/enums.ts.
-//  - email is TEXT stored lowercased by the app (contract: "text (unique, lower)").
-//  - This file and package.json are owned by the FOUNDATION worker. Downstream
-//    workers MUST NOT edit either; add new migrations for schema changes.
+//    live in the migration SQL. The allowed values are listed in the
+//    inline `// enum:` comment on each such field and in src/lib/enums.ts.
+//  - email is TEXT stored lowercased by the app (unique on the lowercased value).
+//  - Never edit a shipped migration; add a new one for schema changes.
 // ─────────────────────────────────────────────────────────────────────────────
 
 generator client {
@@ -23,7 +21,7 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// A.1 users — admin panel accounts (login mandatory)
+// users: admin panel accounts (login mandatory)
 model User {
   id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email        String    @unique // stored lowercased
@@ -38,7 +36,7 @@ model User {
   @@map("users")
 }
 
-// A.2 contacts — people who can receive email (global identity)
+// contacts: people who can receive email (global identity)
 model Contact {
   id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email            String   @unique // stored lowercased
@@ -58,13 +56,13 @@ model Contact {
   @@map("contacts")
 }
 
-// A.3 lists — named audiences
+// lists: named audiences
 model List {
   id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name        String
   description String?
   type        String   @default("private") // enum: public | private
-  optIn       String   @default("single") @map("opt_in") // enum: single | double (double reserved, PR-1)
+  optIn       String   @default("single") @map("opt_in") // enum: single | double (double reserved for v2)
   tags        String[] @default([])
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -76,7 +74,7 @@ model List {
   @@map("lists")
 }
 
-// A.4 list_members — join contacts <-> lists, status per membership
+// list_members: join contacts <-> lists, status per membership
 model ListMember {
   id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   contactId      String    @map("contact_id") @db.Uuid
@@ -95,7 +93,7 @@ model ListMember {
   @@map("list_members")
 }
 
-// A.5 templates — reusable content wrappers
+// templates: reusable content wrappers
 model Template {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name      String
@@ -112,7 +110,7 @@ model Template {
   @@map("templates")
 }
 
-// A.6 campaigns — a scheduled/sent blast to one or more lists
+// campaigns: a scheduled/sent blast to one or more lists
 model Campaign {
   id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name        String
@@ -144,7 +142,7 @@ model Campaign {
   @@map("campaigns")
 }
 
-// A.6b campaign_lists — implicit join: campaign target lists (trivial link table)
+// campaign_lists: implicit join table for the target lists of a campaign (trivial link table)
 model CampaignList {
   id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   campaignId String   @map("campaign_id") @db.Uuid
@@ -160,7 +158,7 @@ model CampaignList {
   @@map("campaign_lists")
 }
 
-// A.7 campaign_sends — one row per (campaign, recipient); queue + retry ledger
+// campaign_sends: one row per (campaign, recipient); queue + retry ledger
 model CampaignSend {
   id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   campaignId    String    @map("campaign_id") @db.Uuid
@@ -187,7 +185,7 @@ model CampaignSend {
   @@map("campaign_sends")
 }
 
-// A.8 events — open/click tracking events (append-only, no updated_at)
+// events: open/click tracking events (append-only, no updated_at)
 model Event {
   id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   campaignSendId String   @map("campaign_send_id") @db.Uuid
@@ -196,7 +194,7 @@ model Event {
   type           String // enum: open | click
   url            String? // required for click, null for open (app-enforced)
   userAgent      String?  @map("user_agent")
-  ip             String? // coarse; text (contract allows inet/text)
+  ip             String? // coarse; stored as text
   occurredAt     DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
@@ -209,7 +207,7 @@ model Event {
   @@map("events")
 }
 
-// A.9 unsubscribes — suppression ledger
+// unsubscribes: suppression ledger
 model Unsubscribe {
   id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   contactId      String   @map("contact_id") @db.Uuid
@@ -229,7 +227,7 @@ model Unsubscribe {
   @@map("unsubscribes")
 }
 
-// A.10 smtp_settings — outbound mail config (single meaningful row; env-seeded)
+// smtp_settings: outbound mail config (single meaningful row; env-seeded)
 model SmtpSetting {
   id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   host           String

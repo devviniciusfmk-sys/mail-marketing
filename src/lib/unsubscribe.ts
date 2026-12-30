@@ -1,4 +1,4 @@
-// Unsubscribe processing (contract §A.9 + flow 10). Shared by the public
+// Unsubscribe processing. Shared by the public
 // unsubscribe page (server action) and POST /api/unsubscribe/[token].
 // On unsubscribe: insert an `unsubscribes` row AND flip state:
 //   scope=global -> contacts.status='unsubscribed' + all memberships unsubscribed

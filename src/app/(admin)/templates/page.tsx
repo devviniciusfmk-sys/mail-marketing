@@ -1,4 +1,4 @@
-// SCREEN 8 — Templates list (table of templates). CRUD.
+// Templates list page (table of templates).
 import { prisma } from "@/lib/db";
 import type { TemplateRow } from "./types";
 import { TemplatesClient } from "./TemplatesClient";

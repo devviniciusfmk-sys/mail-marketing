@@ -1,4 +1,4 @@
-// /api/users — GET (list admins) · POST (create admin). Admin-only.
+// /api/users: GET (list admins) · POST (create admin). Admin-only.
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";

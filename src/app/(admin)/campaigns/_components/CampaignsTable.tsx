@@ -1,6 +1,6 @@
 "use client";
 
-// Campaigns index table (SCREEN 10). Receives already-serialized rows from the
+// Campaigns index table. Receives already-serialized rows from the
 // server page and owns client interactivity: row navigation, delete confirmation
 // (Modal, never window.confirm), and sorting by name/created.
 import { useMemo, useState } from "react";

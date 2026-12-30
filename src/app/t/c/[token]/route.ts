@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { recordEvent, requestMeta } from "@/lib/tracking";
 import { env } from "@/lib/env";
 
-// SCREEN 18 — Click redirect endpoint: GET /t/c/:send_token?url=... COMPLEX (endpoint).
+// Click redirect endpoint: GET /t/c/:send_token?url=...
 // Logs a `click` event (best-effort) then 302-redirects to the *original* link.
 // [token] = campaign_sends.send_token. No auth (token is the credential).
 export const dynamic = "force-dynamic";
@@ -20,7 +20,7 @@ function isAbsoluteHttpUrl(raw: string): boolean {
   }
 }
 
-/** Extract absolute http(s) hrefs from stored HTML — same shape rewriteLinksForClickTracking rewrites. */
+/** Extract absolute http(s) hrefs from stored HTML, same shape rewriteLinksForClickTracking rewrites. */
 function extractStoredLinks(html: string | null | undefined): string[] {
   if (!html) return [];
   const out: string[] = [];
@@ -31,18 +31,18 @@ function extractStoredLinks(html: string | null | undefined): string[] {
 }
 
 /**
- * F-301 / F-313 — closed open redirect.
+ * Closed open redirect.
  *
  * The redirect destination must come SOLELY from data stored in the DB for this
  * send; it is NEVER taken from the caller-supplied query string. Because this app
  * has no per-link token (the target only travels in `?url=`), the `?url=` value is
  * treated strictly as a *lookup key*: it may only SELECT one of this send's own
- * stored, trusted links — it can never introduce a new destination. A value that
+ * stored, trusted links; it can never introduce a new destination. A value that
  * does not exactly match a stored link (e.g. an injected `https://evil.example.com`)
- * resolves to `null` and is rejected with HTTP 400 — never redirected to.
+ * resolves to `null` and is rejected with HTTP 400 and is never redirected to.
  *
  * Trusted links = the http(s) hrefs stored in the campaign (and its wrapper
- * template) body, plus this contact's reconstructed unsubscribe URL — exactly the
+ * template) body, plus this contact's reconstructed unsubscribe URL, exactly the
  * links src/lib/render.ts embeds/appends and rewrites through this endpoint.
  */
 async function resolveTrustedTarget(
@@ -69,7 +69,7 @@ async function resolveTrustedTarget(
   for (const link of extractStoredLinks(send.campaign.template?.bodyHtml)) trusted.add(link);
   trusted.add(`${appUrl()}/unsubscribe/${encodeURIComponent(send.contact.unsubscribeToken)}`);
 
-  // The destination is the stored URL the caller-supplied key resolves to — or null.
+  // The destination is the stored URL the caller-supplied key resolves to, or null.
   const target =
     requested && trusted.has(requested) && isAbsoluteHttpUrl(requested) ? requested : null;
   return { found: true, target };
@@ -81,7 +81,7 @@ export async function GET(
 ): Promise<NextResponse> {
   const params = await pendingParams;
   const url = new URL(req.url);
-  // Caller-supplied — used ONLY as a lookup key, never trusted as a redirect target.
+  // Caller-supplied: used ONLY as a lookup key, never trusted as a redirect target.
   const requested = url.searchParams.get("url");
 
   const { found, target } = await resolveTrustedTarget(params.token, requested);

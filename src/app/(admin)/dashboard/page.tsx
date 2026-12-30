@@ -1,5 +1,5 @@
-// SCREEN 2 — Dashboard premium UI. Server component.
-// Data comes from ./data (Prisma, read-only) — never touched here.
+// Dashboard page. Server component.
+// Data comes from ./data (Prisma, read-only); this file does not query the database.
 import { Card, Badge, Table, StatusPill, EmptyState } from "@/components/ui";
 import type { StatusValue } from "@/components/ui";
 import { getDashboardData } from "./data";

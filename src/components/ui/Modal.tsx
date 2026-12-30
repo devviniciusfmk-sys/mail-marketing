@@ -13,8 +13,8 @@ export interface ModalProps {
 }
 
 /** Accessible modal dialog. Closes on Escape and overlay click; traps initial
- *  focus on the panel. Rendered inline (no portal) — mount near the page root.
- *  IMPORTANT: never triggers window.confirm/alert — those block the runtime. */
+ *  focus on the panel. Rendered inline (no portal); mount near the page root.
+ *  IMPORTANT: never triggers window.confirm/alert, since those block the runtime. */
 export function Modal({ open, onClose, title, size = "md", children, footer }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
 

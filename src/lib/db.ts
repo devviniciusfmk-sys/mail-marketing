@@ -1,5 +1,5 @@
-// Prisma client singleton. PLACEHOLDER — the data layer worker may extend this
-// (logging, middleware) but must NOT change the schema (prisma/schema.prisma).
+// Prisma client singleton. It can be extended (logging, middleware), but it must
+// NOT change the schema (prisma/schema.prisma).
 import { PrismaClient } from "@prisma/client";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };

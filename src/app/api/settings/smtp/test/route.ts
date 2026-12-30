@@ -1,4 +1,4 @@
-// POST /api/settings/smtp/test — verify SMTP + send a test email (flow 13).
+// POST /api/settings/smtp/test: verify SMTP + send a test email.
 // Body: { to } (defaults to the logged-in admin). Admin-only.
 import { NextResponse } from "next/server";
 import { z } from "zod";

@@ -1,4 +1,4 @@
-// Shared UI kit barrel. Screen workers import from "@/components/ui".
+// Shared UI kit barrel. Import from "@/components/ui".
 // All components consume design tokens from docs/tokens.css via the class styles
 // in components.css (imported once from globals.css). Never redefine token values.
 

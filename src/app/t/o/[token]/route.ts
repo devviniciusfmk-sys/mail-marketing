@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { ONE_BY_ONE_GIF, recordEvent, requestMeta } from "@/lib/tracking";
 
-// SCREEN 17 — Tracking pixel endpoint: GET /t/o/:send_token. COMPLEX (endpoint).
+// Tracking pixel endpoint: GET /t/o/:send_token.
 // Logs an `open` event (best-effort) then always returns the 1x1 GIF.
 // [token] = campaign_sends.send_token. No auth (token is the credential).
 export const dynamic = "force-dynamic";

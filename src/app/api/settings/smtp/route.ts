@@ -1,5 +1,5 @@
-// /api/settings/smtp — GET (active config) · PATCH (edit the single row). Admin-only.
-// The row is env-seeded on boot (PR-2); this lets an admin edit it without redeploy.
+// /api/settings/smtp: GET (active config) · PATCH (edit the single row). Admin-only.
+// The row is env-seeded on boot (see prisma/seed.ts); this lets an admin edit it without redeploy.
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";

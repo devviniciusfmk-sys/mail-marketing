@@ -1,4 +1,4 @@
-// SCREEN 4 — Contact detail (profile, attributes, memberships, event history). CRUD.
+// Contact detail page (profile, attributes, memberships, event history).
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { PageHeader, Card, StatusPill, Badge } from "@/components/ui";

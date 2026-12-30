@@ -1,4 +1,4 @@
-// GET /api/campaigns/[id]/sends — per-recipient send rows (report screen 13).
+// GET /api/campaigns/[id]/sends: per-recipient send rows (report page).
 // Admin-only. Filter by ?status= and paginate.
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";

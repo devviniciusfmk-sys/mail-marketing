@@ -1,5 +1,5 @@
-// SCREEN 2 — Dashboard route-level loading fallback (shown while ./page.tsx awaits
-// its live metrics). Per the DNA we prefer a section spinner over a full-page skeleton.
+// Dashboard route-level loading fallback (shown while ./page.tsx awaits
+// its live metrics). We prefer a section spinner over a full-page skeleton.
 import { PageHeader, Spinner } from "@/components/ui";
 import styles from "./dashboard.module.css";
 

@@ -1,4 +1,4 @@
-// /api/campaigns/[id] — GET · PATCH (edit + set target lists) · DELETE. Admin-only.
+// /api/campaigns/[id]: GET · PATCH (edit + set target lists) · DELETE. Admin-only.
 // Scheduling and lifecycle actions live under ./schedule, ./send, ./pause, ./resume.
 import { NextResponse } from "next/server";
 import { z } from "zod";

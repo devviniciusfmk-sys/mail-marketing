@@ -74,7 +74,7 @@ function fromTemplate(t: TemplateRow): EditorForm {
   };
 }
 
-/** Client-side preview substitution — mirrors src/lib/render.ts placeholder rules
+/** Client-side preview substitution that mirrors src/lib/render.ts placeholder rules
  *  with sample values. Preview only; the real render happens server-side at send. */
 function renderPreview(bodyHtml: string): string {
   let html = bodyHtml || "";

@@ -1,6 +1,6 @@
 // Client-side fetch helper for the campaigns screens. Talks to the route handlers
 // under /api/campaigns/** which return the { ok, data } | { ok, error } envelope
-// (see src/lib/api.ts). This module is browser-safe — it imports NO server module,
+// (see src/lib/api.ts). This module is browser-safe: it imports NO server module,
 // so it may be used from "use client" components.
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: string };

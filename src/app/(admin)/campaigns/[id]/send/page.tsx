@@ -1,5 +1,5 @@
-// SCREEN 12 — Campaign schedule / send (schedule datetime, send-now, test,
-// pause/resume; materializes campaign_sends via the reserved API route). CRUD.
+// Campaign schedule and send page (schedule datetime, send now, test send,
+// pause/resume; materializes campaign_sends via the send API route).
 // Server component: loads the campaign + target-list count and the admin's email
 // (for the test-send default), then renders the client <SendPanel>.
 import { notFound } from "next/navigation";

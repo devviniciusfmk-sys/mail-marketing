@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
-// Root: send visitors to the admin dashboard (auth worker will gate this and
-// bounce unauthenticated users to /login).
+// Root: send visitors to the admin dashboard (the admin layout checks the login and
+// bounces unauthenticated users to /login).
 export default function HomePage() {
   redirect("/dashboard");
 }

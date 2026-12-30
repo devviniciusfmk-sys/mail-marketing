@@ -1,4 +1,4 @@
-// SCREEN 11 — Campaign editor / compose (create). COMPLEX crown screen.
+// Campaign editor page (create mode).
 // Server component: loads the target-list + template options (read-only via prisma)
 // and renders the client <CampaignEditor> in create mode. A new campaign starts as
 // a draft; the editor's server actions (mutations.ts) handle draft/schedule/send.

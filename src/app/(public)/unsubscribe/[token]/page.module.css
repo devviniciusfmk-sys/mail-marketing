@@ -1,4 +1,4 @@
-/* Public unsubscribe page — standalone, no admin shell.
+/* Public unsubscribe page: standalone, no admin shell.
  * Consumes design tokens from docs/tokens.css (imported via globals.css). */
 
 .root {
